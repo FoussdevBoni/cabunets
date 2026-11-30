@@ -22,6 +22,7 @@ export interface RewardWithdrawal extends BackendData {
   channel: RewardWithdrawalChannel;
   maskedDestination: string;
   destination?: string;
+  recipientName?: string;
   status: RewardWithdrawalStatus;
   reason?: string;
   externalReference?: string;
@@ -54,6 +55,7 @@ export interface CreateWithdrawalPayload {
   amount: number;
   channel: RewardWithdrawalChannel;
   destination: string;
+  recipientName: string;
   countryCode?: string;
 }
 

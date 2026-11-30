@@ -154,7 +154,7 @@ export function useWithdrawalActions() {
     try {
       return await withdrawalService.approve(withdrawalId);
     } catch (err: any) {
-      setError(err?.message ?? "Erreur lors de l'approbation");
+      setError(err?.response?.data?.message ?? err?.message ?? "Erreur lors de l'approbation");
       throw err;
     } finally {
       setLoading(false);
@@ -167,7 +167,7 @@ export function useWithdrawalActions() {
     try {
       return await withdrawalService.reject(withdrawalId, reason);
     } catch (err: any) {
-      setError(err?.message ?? "Erreur lors du rejet");
+      setError(err?.response?.data?.message ?? err?.message ?? "Erreur lors du rejet");
       throw err;
     } finally {
       setLoading(false);
@@ -188,7 +188,7 @@ export function useWithdrawalActions() {
         paymentProof
       );
     } catch (err: any) {
-      setError(err?.message ?? "Erreur lors du marquage");
+      setError(err?.response?.data?.message ?? err?.message ?? "Erreur lors du marquage");
       throw err;
     } finally {
       setLoading(false);

@@ -1,6 +1,6 @@
 // src/pages/affiliate/WithdrawalsPage.tsx
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Banknote, Plus, Wallet } from "lucide-react";
 import { Card } from "../../components/ui/Card";
 import { StatusBadge } from "../../components/ui/Badge";
@@ -42,7 +42,7 @@ export default function WithdrawalsPage() {
   const [statusFilter, setStatusFilter] = useState<
     RewardWithdrawalStatus | undefined
   >();
-  const { withdrawals, total, page, limit, setPage, loading, refetch } = useMyWithdrawals(
+  const { withdrawals, total, page, limit, setPage, loading, refetch, error: listError } = useMyWithdrawals(
     { status: statusFilter }
   );
   const { balance, refetch: refreshBalance } = useMyBalance();
@@ -54,6 +54,9 @@ export default function WithdrawalsPage() {
   const [channel, setChannel] =
     useState<RewardWithdrawalChannel>("airtel_money");
   const [destination, setDestination] = useState("");
+  const [confirmedDestination, setConfirmedDestination] = useState("");
+  const [recipientName, setRecipientName] = useState("");
+  const submitting = useRef(false);
   const [formError, setFormError] = useState("");
 
   const totalPages = Math.ceil(total / limit);
@@ -72,10 +75,13 @@ export default function WithdrawalsPage() {
     setAmount("");
     setChannel("airtel_money");
     setDestination("");
+    setConfirmedDestination("");
+    setRecipientName("");
     setFormError("");
   };
 
   const handleSubmit = async () => {
+    if (submitting.current) return;
     setFormError("");
 
     const numAmount = Number(amount);
@@ -92,21 +98,34 @@ export default function WithdrawalsPage() {
     }
 
     if (!destination.trim()) {
-      setFormError("Veuillez renseigner la destination");
+      setFormError("Veuillez renseigner le numéro sur lequel recevoir le versement.");
+      return;
+    }
+    const cleanNumber = (value: string) => value.replace(/[\s().-]/g, "");
+    if (cleanNumber(destination) !== cleanNumber(confirmedDestination)) {
+      setFormError("Les deux numéros ne correspondent pas. Vérifiez votre saisie.");
+      return;
+    }
+    if (!recipientName.trim()) {
+      setFormError("Veuillez renseigner le nom du titulaire du compte destinataire.");
       return;
     }
 
+    submitting.current = true;
     try {
       await create({
         amount: numAmount,
         channel,
         destination: destination.trim(),
+        recipientName: recipientName.trim(),
       });
       await Promise.all([refetch(), refreshBalance()]);
       setShowModal(false);
       resetForm();
     } catch (err: any) {
       setFormError(err?.response?.data?.message ?? err?.message ?? "Erreur lors de la demande");
+    } finally {
+      submitting.current = false;
     }
   };
 
@@ -122,13 +141,17 @@ export default function WithdrawalsPage() {
         </div>
 
         <Button
-          onClick={() => setShowModal(true)}
+          onClick={() => { resetForm(); setShowModal(true); }}
           icon={<Plus size={18} />}
           disabled={(balance?.availableBalance ?? 0) < minimumWithdrawal}
         >
           Demander un retrait
         </Button>
       </div>
+
+      <p className="rounded-lg border border-orange-100 bg-orange-50 p-4 text-sm text-gray-700">
+        Vous envoyez une demande de versement. L’administration la vérifie puis vous envoie l’argent manuellement sur le numéro indiqué. Aucun transfert n’est déclenché à l’envoi de la demande.
+      </p>
 
       {/* Solde disponible */}
       <Card>
@@ -170,6 +193,7 @@ export default function WithdrawalsPage() {
       </div>
 
       {/* Liste */}
+      {listError && <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{listError}</p>}
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
@@ -203,8 +227,9 @@ export default function WithdrawalsPage() {
                       {channelOptions.find((c) => c.value === w.channel)
                         ?.label ?? w.channel}
                       {" · "}
-                      <span className="font-mono">{w.maskedDestination}</span>
+                      <span className="font-mono">{w.destination ?? w.maskedDestination}</span>
                     </p>
+                    <p className="mt-2 text-sm text-gray-700 break-words">Titulaire : {w.recipientName ?? "Non renseigné (ancienne demande)"}</p>
                     <div className="flex items-center gap-2 mt-2 flex-wrap">
                       <StatusBadge status={w.status} />
                     </div>
@@ -244,18 +269,19 @@ export default function WithdrawalsPage() {
           resetForm();
         }}
         title="Demander un retrait"
-        subtitle="Retirez vos gains vers Mobile Money"
+        subtitle="L’administration effectuera le versement manuellement"
         icon={<Banknote className="w-5 h-5 text-white" />}
         size="md"
       >
         <div className="space-y-4">
           {formError && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+            <div role="alert" className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
               {formError}
             </div>
           )}
 
           <Input
+            id="withdrawal-amount"
             label="Montant (CDF)"
             type="number"
             placeholder="5000"
@@ -278,18 +304,22 @@ export default function WithdrawalsPage() {
           />
 
           <Input
-            label="Destination"
-            placeholder={
-              channel === "manuel" ? "Nom et coordonnées" : "+243 XXX XXX XXX"
-            }
+            id="withdrawal-number"
+            label="Numéro destinataire"
+            type="tel"
+            placeholder="Ex. +243 812 345 678"
             value={destination}
             onChange={(e) => setDestination(e.target.value)}
-            helper={
-              channel === "manuel"
-                ? "Précisez le nom et les coordonnées de la personne"
-                : "Numéro Mobile Money qui recevra le paiement"
-            }
+            helper="Numéro sur lequel l’administration doit vous verser l’argent."
+            disabled={creating}
           />
+
+          <Input id="withdrawal-number-confirmation" label="Confirmer le numéro destinataire" type="tel"
+            placeholder="Retapez le numéro" value={confirmedDestination}
+            onChange={e => setConfirmedDestination(e.target.value)} disabled={creating} />
+          <Input id="withdrawal-recipient" label="Nom du titulaire du compte" placeholder="Ex. Jean Dupont"
+            value={recipientName} maxLength={120} onChange={e => setRecipientName(e.target.value)} disabled={creating}
+            helper="Saisissez le nom exact qui apparaît lors d’un transfert vers ce numéro." />
 
           <div className="flex gap-3 pt-2">
             <Button
@@ -303,7 +333,7 @@ export default function WithdrawalsPage() {
               Annuler
             </Button>
             <Button onClick={handleSubmit} loading={creating} fullWidth>
-              Confirmer
+              Envoyer la demande
             </Button>
           </div>
         </div>

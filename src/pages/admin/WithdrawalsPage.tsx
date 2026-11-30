@@ -44,9 +44,9 @@ export default function WithdrawalsPage() {
   const [statusFilter, setStatusFilter] = useState<
     RewardWithdrawalStatus | undefined
   >();
-  const { withdrawals, total, page, limit, setPage, loading, refetch } =
+  const { withdrawals, total, page, limit, setPage, loading, refetch, error: listError } =
     useAdminWithdrawals({ status: statusFilter });
-  const { approve, reject, markAsPaid, loading: actionLoading } =
+  const { approve, reject, markAsPaid, loading: actionLoading, error: actionError } =
     useWithdrawalActions();
 
   // Modal rejet
@@ -155,6 +155,10 @@ export default function WithdrawalsPage() {
       </div>
 
       {/* Liste */}
+      <p className="rounded-lg border border-orange-100 bg-orange-50 p-4 text-sm text-gray-700">
+        Les versements sont effectués manuellement par l’administration. Vérifiez le réseau, le numéro et le nom du titulaire avant d’envoyer l’argent. Enregistrez ensuite la référence du transfert effectué.
+      </p>
+      {(actionError || listError) && <p role="alert" className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{actionError || listError}</p>}
       {loading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
@@ -192,11 +196,12 @@ export default function WithdrawalsPage() {
                         {channelLabels[w.channel] ?? w.channel}
                         {" · "}
                         <span className="font-mono">
-                          {w.maskedDestination}
+                          {w.destination ?? w.maskedDestination}
                         </span>
                       </p>
 
                       <div className="mt-2 text-xs text-gray-600 space-y-0.5">
+                        <p className="break-words"><span className="font-medium">Nom du titulaire :</span> {w.recipientName ?? "Non renseigné (ancienne demande)"}</p>
                         <p>
                           <span className="font-medium">Affilié :</span>{" "}
                           {w.affiliateId?.email ?? "—"}
@@ -262,7 +267,7 @@ export default function WithdrawalsPage() {
                           disabled={actionLoading}
                           icon={<DollarSign size={16} />}
                         >
-                          Marquer payé
+                          Enregistrer le versement
                         </Button>
                       )}
                     </div>
@@ -341,8 +346,8 @@ export default function WithdrawalsPage() {
           setPayReference("");
           setPayProof("");
         }}
-        title="Marquer comme payé"
-        subtitle="Renseignez la référence du paiement"
+        title="Enregistrer le versement effectué"
+        subtitle="Effectuez d’abord le transfert manuellement, puis renseignez sa référence"
         icon={<DollarSign className="w-5 h-5 text-white" />}
         size="md"
       >
@@ -351,7 +356,9 @@ export default function WithdrawalsPage() {
             Vous êtes sur le point de marquer comme payée la demande de{" "}
             <span className="font-medium text-gray-900">
               {payTarget ? formatCurrency(payTarget.amount) : ""}
-              <span className="block mt-2 font-mono">Destination : {payTarget?.destination ?? "À confirmer auprès de l’affilié (ancienne demande)"}</span>
+              <span className="block mt-2">Réseau : {payTarget ? channelLabels[payTarget.channel] : ""}</span>
+              <span className="block mt-2 font-mono">Numéro destinataire : {payTarget?.destination ?? "À confirmer auprès de l’affilié (ancienne demande)"}</span>
+              <span className="block mt-2">Nom du titulaire : {payTarget?.recipientName ?? "À confirmer auprès de l’affilié (ancienne demande)"}</span>
             </span>
             .
           </p>
@@ -388,7 +395,7 @@ export default function WithdrawalsPage() {
               disabled={!payReference.trim()}
               fullWidth
             >
-              Confirmer le paiement
+              Confirmer le versement effectué
             </Button>
           </div>
         </div>
