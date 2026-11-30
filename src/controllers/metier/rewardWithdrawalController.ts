@@ -10,13 +10,14 @@ export const createWithdrawal = async (req: Request, res: Response) => {
       return res.status(401).json({ message: "Veuillez vous connecter." });
     }
 
-    const { amount, channel, destination, countryCode } = req.body;
+    const { amount, channel, destination, recipientName, countryCode } = req.body;
 
     const result = await rewardWithdrawalService.create({
       affiliateId: req.user.userId,
       amount: Number(amount),
       channel,
       destination,
+      recipientName,
       countryCode,
     });
 
@@ -64,17 +65,18 @@ export const getWithdrawalById = async (req: Request, res: Response) => {
 
     const { withdrawalId } = req.params;
 
-    const result = await rewardWithdrawalService.getById(withdrawalId, req.user.role === "admin");
+    const result = await rewardWithdrawalService.getById(withdrawalId);
 
     // Un affilié ne peut voir que ses propres retraits
     if (
       req.user.role !== "admin" &&
-      result.affiliateId._id.toString() !== req.user.userId
+      String(result.affiliateId?._id ?? result.affiliateId) !== req.user.userId
     ) {
       return res.status(403).json({ message: "Accès refusé." });
     }
 
-    return res.status(200).json({ data: result });
+    const detail = await rewardWithdrawalService.getById(withdrawalId, true);
+    return res.status(200).json({ data: detail });
   } catch (err: any) {
     return res
       .status(err.statusCode ?? 500)

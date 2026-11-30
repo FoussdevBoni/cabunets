@@ -120,7 +120,7 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
     await t.test("simultaneous withdrawals cannot spend the same balance", async () => {
       const create = () => fetch(base + "/reward-withdrawals", {
         method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
-        body: JSON.stringify({ amount: 6000, channel: "airtel_money", destination: "+243812345678" })
+        body: JSON.stringify({ amount: 6000, channel: "airtel_money", destination: "+243812345678", recipientName: "QA Recipient" })
       });
       const responses = await Promise.all([create(), create()]);
       assert.deepEqual(responses.map(r => r.status).sort(), [201, 403]);
@@ -130,7 +130,8 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
       const detail = await request("/reward-withdrawals/" + withdrawalId, "GET", undefined, adminToken);
       assert.equal(detail.data.destination, "+243812345678");
       const own = await request("/reward-withdrawals/" + withdrawalId, "GET", undefined, token);
-      assert.equal(own.data.destination, undefined);
+      assert.equal(own.data.destination, "+243812345678");
+      assert.equal(own.data.recipientName, "QA Recipient");
     });
 
     await t.test("rejecting a withdrawal releases its reservation only once", async () => {
@@ -144,7 +145,7 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
 
     await t.test("recording a confirmed manual payout does not debit twice", async () => {
       const created = await request("/reward-withdrawals", "POST",
-        { amount: 6000, channel: "airtel_money", destination: "+243812345678" }, token, 201);
+        { amount: 6000, channel: "airtel_money", destination: "+243812345678", recipientName: "QA Recipient" }, token, 201);
       const id = created.data._id;
       await request("/reward-withdrawals/" + id + "/approve", "POST", {}, adminToken);
       await Promise.all([
@@ -163,7 +164,7 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
       assert.equal((await ledgerService.getBalance(sponsorId)).availableBalance, -6000);
       assert.equal(await RewardWithdrawal.countDocuments({ status: "payee" }), 1);
       await request("/reward-withdrawals", "POST",
-        { amount: 5000, channel: "airtel_money", destination: "+243812345678" }, token, 403);
+        { amount: 5000, channel: "airtel_money", destination: "+243812345678", recipientName: "QA Recipient" }, token, 403);
     });
 
     await t.test("administration shows global metrics, audit, issues, settings and safe CSV exports", async () => {

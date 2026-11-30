@@ -13,6 +13,37 @@ import { ledgerService } from "../src/services/metier/ledgerService";
 import { encryptDestination, decryptDestination } from "../src/utils/paymentDestination";
 import { affiliateTransaction } from "../src/services/metier/affiliateTransaction";
 import { Affiliate } from "../src/models/Affiliate";
+import { rewardWithdrawalService } from "../src/services/metier/rewardWithdrawalService";
+import { affiliateSettingsService } from "../src/services/metier/affiliateSettingsService";
+import { getWithdrawalById } from "../src/controllers/metier/rewardWithdrawalController";
+
+test("new withdrawal requests require the recipient name before reserving any funds", async t => {
+  t.mock.method(affiliateSettingsService, "get", async () => ({ minWithdrawalAmount: 5000 }) as any);
+  t.mock.method(mongoose, "startSession", async () => { throw new Error("A reservation must not start"); });
+  for (const recipientName of [undefined, "", "   ", "x".repeat(121), 42]) {
+    await assert.rejects(rewardWithdrawalService.create({ affiliateId: "qa", amount: 5000,
+      channel: "airtel_money", destination: "+243812345678", recipientName } as any),
+      (e: any) => e.statusCode === 400 && /titulaire/.test(e.message));
+  }
+});
+
+test("withdrawal details reveal the full number only after ownership or administrator access is checked", async t => {
+  const calls: boolean[] = [];
+  t.mock.method(rewardWithdrawalService, "getById", async (_id: string, reveal = false) => {
+    calls.push(reveal);
+    return { affiliateId: { _id: "owner" }, ...(reveal ? { destination: "+243812345678" } : {}) } as any;
+  });
+  for (const [userId, role, expected] of [["other", "client", 403], ["owner", "client", 200], ["admin", "admin", 200]]) {
+    calls.length = 0;
+    let status = 0, body: any;
+    const res: any = { status(value: number) { status = value; return this; }, json(value: any) { body = value; return this; } };
+    await getWithdrawalById({ user: { userId, role }, params: { withdrawalId: "qa" } } as any, res);
+    assert.equal(status, expected);
+    assert.deepEqual(calls, expected === 403 ? [false] : [false, true]);
+    if (expected === 403) assert.equal(body.data, undefined);
+    else assert.equal(body.data.destination, "+243812345678");
+  }
+});
 
 test("public registration rejects administrator before accessing the database", async () => {
   await assert.rejects(authService.register({ email: "test@example.com", password: "secret123", role: "admin" }),

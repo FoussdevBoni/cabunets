@@ -25,7 +25,16 @@ export interface CreateWithdrawalParams {
   amount: number;
   channel: RewardWithdrawalChannel;
   destination: string;      // numéro de téléphone ou info
+  recipientName: string;
   countryCode?: string;
+}
+
+function presentWithdrawal(withdrawal: any, includeDestination = false) {
+  const result = withdrawal.toObject();
+  const destination = includeDestination && result.destinationEncrypted
+    ? decryptDestination(result.destinationEncrypted) : undefined;
+  delete result.destinationEncrypted;
+  return { ...result, destination };
 }
 
 export const rewardWithdrawalService = {
@@ -45,6 +54,9 @@ export const rewardWithdrawalService = {
       throw new ValidationError("Canal de retrait invalide.");
     }
     if (typeof destination !== "string" || !destination.trim()) throw new ValidationError("Destination requise.");
+    if (typeof params.recipientName !== "string" || !params.recipientName.trim() || params.recipientName.trim().length > 120) {
+      throw new ValidationError("Renseignez le nom du titulaire du compte destinataire (120 caractères maximum).");
+    }
     const normalized = phone.normalize(destination, countryCode ?? "CD");
     if (!normalized) throw new ValidationError("Numéro de téléphone invalide.");
     const destinationEncrypted = encryptDestination(normalized);
@@ -53,16 +65,14 @@ export const rewardWithdrawalService = {
       if (balance.availableBalance < amount) throw new ForbiddenError("Solde insuffisant pour ce retrait.");
       const [withdrawal] = await RewardWithdrawal.create([{
         affiliateId, amount, currency: "CDF", channel, maskedDestination: phone.mask(normalized),
-        destinationEncrypted, status: "en_attente"
+        destinationEncrypted, recipientName: params.recipientName.trim(), status: "en_attente"
       }], { session });
       await ledgerService.write({
         affiliateId, type: "withdrawal_reserve", signedAmount: -amount, currency: "CDF",
         description: "Réservation retrait " + withdrawal._id, rewardWithdrawalId: withdrawal._id, session
       });
       // Never expose ciphertext in the creation response.
-      const result = withdrawal.toObject();
-      delete result.destinationEncrypted;
-      return result;
+      return presentWithdrawal(withdrawal, true);
     }, true);
   },
 
@@ -135,6 +145,7 @@ export const rewardWithdrawalService = {
 
     const [items, total] = await Promise.all([
       RewardWithdrawal.find(filter)
+        .select("+destinationEncrypted")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
@@ -142,7 +153,7 @@ export const rewardWithdrawalService = {
     ]);
 
     return {
-      items,
+      items: items.map(item => presentWithdrawal(item, true)),
       total,
       page,
       limit,
@@ -171,6 +182,7 @@ export const rewardWithdrawalService = {
 
     const [items, total] = await Promise.all([
       RewardWithdrawal.find(filter)
+        .select("+destinationEncrypted")
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit)
@@ -179,7 +191,7 @@ export const rewardWithdrawalService = {
     ]);
 
     return {
-      items,
+      items: items.map(item => presentWithdrawal(item, true)),
       total,
       page,
       limit,
@@ -200,10 +212,7 @@ export const rewardWithdrawalService = {
       throw new NotFoundError("Demande de retrait introuvable");
     }
 
-    const result = withdrawal.toObject();
-    const destination = includeDestination && withdrawal.destinationEncrypted ? decryptDestination(withdrawal.destinationEncrypted) : undefined;
-    delete result.destinationEncrypted;
-    return { ...result, destination };
+    return presentWithdrawal(withdrawal, includeDestination);
   },
 };
 

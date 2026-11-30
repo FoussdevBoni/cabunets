@@ -25,6 +25,7 @@ export interface IRewardWithdrawal extends Document {
   channel: RewardWithdrawalChannel;
   maskedDestination: string;
   destinationEncrypted?: string;
+  recipientName?: string;
 
   status: RewardWithdrawalStatus;
 
@@ -73,6 +74,8 @@ const RewardWithdrawalSchema = new Schema<IRewardWithdrawal>(
     },
 
     destinationEncrypted: { type: String, select: false },
+    // Optional on legacy records; required by the service for new requests.
+    recipientName: { type: String, trim: true, maxlength: 120 },
     maskedDestination: {
       type: String,
       required: true,
