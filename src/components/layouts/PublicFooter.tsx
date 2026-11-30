@@ -23,18 +23,19 @@ export function PublicFooter() {
           <div>
             <h3 className="text-sm font-semibold text-white mb-4">Programme</h3>
             <ul className="space-y-2">
+              <li><Link to="/about" className="text-sm hover:text-white">À propos</Link></li>
               <li>
-                <a href="#how-it-works" className="text-sm hover:text-white">
+                <a href="/about#how-it-works" className="text-sm hover:text-white">
                   Comment ça marche
                 </a>
               </li>
               <li>
-                <a href="#benefits" className="text-sm hover:text-white">
+                <a href="/about#benefits" className="text-sm hover:text-white">
                   Avantages
                 </a>
               </li>
               <li>
-                <a href="#faq" className="text-sm hover:text-white">
+                <a href="/about#faq" className="text-sm hover:text-white">
                   FAQ
                 </a>
               </li>

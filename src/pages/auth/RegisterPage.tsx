@@ -18,7 +18,7 @@ import { authService } from "../../services/authService";
 
 type Step = "account" | "profile";
 
-export default function RegisterPage() {
+export default function RegisterPage({ welcome = false }: { welcome?: boolean }) {
   // Étape 1 : compte
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -111,20 +111,18 @@ export default function RegisterPage() {
       <header className="sticky top-0 z-50 bg-white border-b border-gray-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
-            <div
-              className="flex items-center cursor-pointer"
-              onClick={() => navigate("/")}
-            >
-              <BrandLogo />
-            </div>
+            <Link to="/" aria-label="CabuAffili — Accueil" className="flex items-center w-24 sm:w-36 shrink-0">
+              <span className="origin-left scale-[0.66] sm:scale-100"><BrandLogo /></span>
+            </Link>
 
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-3 sm:gap-4">
+              <Link to="/about" className="text-sm font-medium text-gray-600 hover:text-primary whitespace-nowrap">À propos</Link>
               <p className="text-gray-600 text-sm hidden sm:block">
                 Déjà un compte?
               </p>
               <Link
                 to="/auth/login"
-                className="inline-flex items-center gap-2 border border-primary text-primary px-5 py-2.5 rounded-lg font-medium hover:bg-primary/5 transition"
+                className="inline-flex items-center gap-2 border border-primary text-primary px-3 sm:px-5 py-2.5 rounded-lg text-sm sm:text-base font-medium hover:bg-primary/5 transition whitespace-nowrap"
               >
                 Se connecter
               </Link>
@@ -134,9 +132,25 @@ export default function RegisterPage() {
       </header>
 
       {/* Contenu */}
-      <main className="flex-1 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full">
-          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+      <main className="flex-1 flex items-center justify-center py-6 sm:py-10 px-4 sm:px-6 lg:px-8">
+        <div className={welcome ? "w-full max-w-6xl grid lg:grid-cols-2 gap-6 lg:gap-16 items-center" : "max-w-md w-full"}>
+          {welcome && (
+            <section className="lg:py-12">
+              <p className="text-xs font-semibold tracking-wide uppercase text-primary mb-3">Le programme d’affiliation de Cabunets</p>
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-gray-900 leading-tight">
+                Recommandez Cabunets.<br className="hidden sm:block" /> <span className="text-primary">Gagnez des récompenses.</span>
+              </h1>
+              <p className="mt-4 text-base sm:text-lg text-gray-600 max-w-lg">
+                Rejoignez CabuAffili, partagez votre code avec de nouveaux clients ou vendeurs et recevez des récompenses pour leurs activités admissibles.
+              </p>
+              <Link to="/about" className="inline-flex mt-4 text-sm font-semibold text-primary hover:underline">À propos de CabuAffili →</Link>
+              <p className="hidden lg:block mt-8 border-l-2 border-primary/30 pl-4 text-sm text-gray-500 max-w-sm">
+                Vous avez déjà un compte Cabunets ? Connectez-vous avec vos identifiants habituels pour rejoindre le programme.
+              </p>
+            </section>
+          )}
+        <div className="w-full max-w-md mx-auto">
+          <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5 sm:p-8">
             {/* En-tête */}
             <div className="text-center mb-8">
               <div className="flex justify-center mb-4">
@@ -367,6 +381,7 @@ export default function RegisterPage() {
               </Link>
             </p>
           </div>
+        </div>
         </div>
       </main>
 

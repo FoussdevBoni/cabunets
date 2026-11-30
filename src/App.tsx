@@ -4,6 +4,7 @@ import { AffiliateRoutes } from "./routes/AffiliateRoutes";
 import { AdminRoutes } from "./routes/AdminRoutes";
 
 import LandingPage from "./pages/public/LandingPage";
+import AboutPage from "./pages/public/AboutPage";
 import LoginPage from "./pages/auth/LoginPage";
 import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import NotFoundPage from "./pages/public/NotFountPage";
@@ -16,6 +17,7 @@ function App() {
   return (
     <Routes>
       <Route path="/" element={<LandingPage />} />
+      <Route path="/about" element={<AboutPage />} />
       <Route path="/r/:code" element={<ReferralLandingPage />} />
       <Route
         path="/auth/login"

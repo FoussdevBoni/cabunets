@@ -18,7 +18,8 @@ export function PublicHeader() {
           </Link>
 
           {/* Nav desktop */}
-          <nav className="hidden md:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-6">
+            <Link to="/about" className="text-sm text-gray-700 hover:text-primary">À propos</Link>
             <a href="#how-it-works" className="text-sm text-gray-700 hover:text-primary">
               Comment ça marche
             </a>
@@ -34,7 +35,7 @@ export function PublicHeader() {
           </nav>
 
           {/* CTA desktop */}
-          <div className="hidden md:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             <Link
               to="/auth/login"
               className="text-sm font-medium text-gray-700 hover:text-primary px-4 py-2"
@@ -52,7 +53,7 @@ export function PublicHeader() {
           {/* Burger mobile */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2"
+            className="lg:hidden p-2"
             aria-label="Menu"
           >
             {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -61,8 +62,9 @@ export function PublicHeader() {
 
         {/* Menu mobile */}
         {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-gray-200">
+          <div className="lg:hidden py-4 border-t border-gray-200">
             <nav className="flex flex-col gap-3">
+              <Link to="/about" onClick={() => setMobileMenuOpen(false)} className="text-sm text-gray-700 py-2">À propos</Link>
               <a href="#how-it-works" className="text-sm text-gray-700 py-2">
                 Comment ça marche
               </a>
