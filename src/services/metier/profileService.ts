@@ -42,7 +42,7 @@ class ProfileService {
             }
             return null;
         } catch (error) {
-            console.error("Error getting profile:", error);
+            console.error("Error getting profile:", "Error");
             return null;
         }
     }
@@ -61,7 +61,7 @@ class ProfileService {
             }
             return null;
         } catch (error) {
-            console.error("Error getting profile by id:", error);
+            console.error("Error getting profile by id:", "Error");
             return null;
         }
     }
@@ -72,7 +72,7 @@ class ProfileService {
             const profile = await this.getProfileByRole(role, userId);
             return !!profile;
         } catch (error) {
-            console.error("Error checking profile existence:", error);
+            console.error("Error checking profile existence:", "Error");
             return false;
         }
     }

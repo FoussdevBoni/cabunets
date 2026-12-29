@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import fsPromises from 'fs/promises';
 import multer from 'multer';
+import { randomUUID } from 'crypto';
 import dotenv from "dotenv";
 
 if (process.env.NODE_ENV !== "test") dotenv.config();
@@ -36,7 +37,7 @@ export const uploadStorageConfig = {
     cb(null, fullPath);
   },
   filename: (_req: Request, file: Express.Multer.File, cb: any) => {
-    const unique = Date.now() + '-' + Math.round(Math.random() * 1e9);
+    const unique = randomUUID();
     cb(null, unique + path.extname(file.originalname));
   },
 };

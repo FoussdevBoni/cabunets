@@ -7,7 +7,7 @@ export type LedgerType =
   | "withdrawal_release"
   | "regularisation" | "adjustment";
 
-export interface ILedgerEntry extends Document {
+export interface ILedgerEntry {
   _id: mongoose.Types.ObjectId;
 
   affiliateId: mongoose.Types.ObjectId;
@@ -81,31 +81,30 @@ const LedgerEntrySchema = new Schema<ILedgerEntry>(
   }
 );
 
-LedgerEntrySchema.pre("save", function (next) {
-  if (!this.isNew) return next(new Error("LedgerEntry est immuable : modification interdite"));
-  next();
+LedgerEntrySchema.pre("save", function () {
+  if (!this.isNew) throw new Error("LedgerEntry est immuable : modification interdite");
 });
-LedgerEntrySchema.pre("findOneAndDelete", function (next) {
-  next(new Error("LedgerEntry est immuable : suppression interdite"));
+LedgerEntrySchema.pre("findOneAndDelete", function () {
+  throw new Error("LedgerEntry est immuable : suppression interdite");
 });
-LedgerEntrySchema.pre("replaceOne", function (next) {
-  next(new Error("LedgerEntry est immuable : remplacement interdit"));
+LedgerEntrySchema.pre("replaceOne", function () {
+  throw new Error("LedgerEntry est immuable : remplacement interdit");
 });
 
-LedgerEntrySchema.pre("findOneAndUpdate", function (next) {
-  next(new Error("LedgerEntry est immuable : modification interdite"));
+LedgerEntrySchema.pre("findOneAndUpdate", function () {
+  throw new Error("LedgerEntry est immuable : modification interdite");
 });
-LedgerEntrySchema.pre("updateOne", function (next) {
-  next(new Error("LedgerEntry est immuable : modification interdite"));
+LedgerEntrySchema.pre("updateOne", function () {
+  throw new Error("LedgerEntry est immuable : modification interdite");
 });
-LedgerEntrySchema.pre("updateMany", function (next) {
-  next(new Error("LedgerEntry est immuable : modification interdite"));
+LedgerEntrySchema.pre("updateMany", function () {
+  throw new Error("LedgerEntry est immuable : modification interdite");
 });
-LedgerEntrySchema.pre("deleteOne", function (next) {
-  next(new Error("LedgerEntry est immuable : suppression interdite"));
+LedgerEntrySchema.pre("deleteOne", function () {
+  throw new Error("LedgerEntry est immuable : suppression interdite");
 });
-LedgerEntrySchema.pre("deleteMany", function (next) {
-  next(new Error("LedgerEntry est immuable : suppression interdite"));
+LedgerEntrySchema.pre("deleteMany", function () {
+  throw new Error("LedgerEntry est immuable : suppression interdite");
 });
 
 LedgerEntrySchema.index({ affiliateId: 1, createdAt: -1 });

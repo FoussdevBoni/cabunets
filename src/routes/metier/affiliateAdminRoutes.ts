@@ -12,7 +12,7 @@ import { period, csvCell } from "../../utils/affiliateQuery";
 
 import { Affiliate } from "../../models/Affiliate";
 import { adminService } from "../../services/metier/adminService";
-import { NotFoundError, ValidationError } from "../../utils/errors";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/errors";
 
 const router = Router();
 router.use(authMiddleware, (req, res, next) => {
@@ -48,7 +48,10 @@ router.post("/affiliates/:id/manage", handle(async req => {
 router.get("/sellers", handle(req => affiliateAdminService.sellers(req.query)));
 router.post("/sellers/:id/approve", handle(req => affiliateLifecycleService.approveSeller(req.params.id, req.user!.userId)));
 router.post("/orders/:id/cancel", handle(req => affiliateLifecycleService.reverseOrder(req.params.id, "CANCELLED", req.body.reason)));
-router.post("/orders/:id/refund", handle(req => affiliateLifecycleService.reverseOrder(req.params.id, "REFUNDED", req.body.reason, req.body.reference)));
+// This historical endpoint could mark a principal sale refunded without moving funds.
+router.post("/orders/:id/refund", handle(async () => {
+  throw new ConflictError("Utilisez le dossier de remboursement financier vérifié.");
+}));
 
 router.get("/exports/:kind", async (req, res) => {
   try {

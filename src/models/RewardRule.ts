@@ -8,7 +8,7 @@ export type ProgramType =
 
 export type RewardMode = "fixe" | "pourcentage" | "hybride";
 
-export interface IRewardRule extends Document {
+export interface IRewardRule {
   _id: mongoose.Types.ObjectId;
 
   name: string;

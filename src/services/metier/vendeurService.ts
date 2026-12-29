@@ -24,7 +24,6 @@ export const vendeurService = {
 
         return vendeurs.map((v) => ({
             _id: v.user._id,
-            email: v.user.email,
             role: v.user.role,
             username: v.user.username,
             avatar: v.user.avatar,
@@ -47,6 +46,19 @@ export const vendeurService = {
     // ============================
     // GET VENDEUR BY ID (+ stats)
     // ============================
+    async getPublicVendeurById(id: string) {
+        if (!/^[a-f\d]{24}$/i.test(id)) return null;
+        const [user, profile] = await Promise.all([
+            User.findOne({ _id: id, role: "vendeur", isActive: { $ne: false } }).select("username avatar isVerified createdAt updatedAt").lean(),
+            Vendeur.findById(id).lean(),
+        ]);
+        if (!user || !profile) return null;
+        const { whatsappNumber, advantage, availability, paymentAmount, photoUrls, networks, openingTime, closingTime } = profile;
+        return { _id: user._id, username: user.username, avatar: user.avatar, isVerified: user.isVerified,
+            createdAt: user.createdAt, updatedAt: user.updatedAt, whatsappNumber, advantage, availability,
+            paymentAmount, photoUrls, networks, openingTime, closingTime, isOnline: computeIsOnline(openingTime, closingTime) };
+    },
+
     async getVendeurById(id: string) {
         const user = await User.findById(id).select("-password");
         if (!user) return null;
@@ -117,10 +129,10 @@ export const vendeurService = {
             const vendeurStats = await Promise.all(
                 allVendeurs.map(async (v) => {
                     const vOrders = await Order.find({
-                        vendeurId: v._id,
+                        vendeurId: String(v._id),
                         status: { $in: ["COMPLETED", "DELIVERED"] },
                     });
-                    return { vendeurId: v._id, count: vOrders.length };
+                    return { vendeurId: String(v._id), count: vOrders.length };
                 })
             );
 
@@ -173,7 +185,7 @@ export const vendeurService = {
         data: { username?: string; avatar?: string; profileData?: any }
     ) {
         const user = await User.findById(userId);
-        if (!user) return null;
+        if (!user || user.role !== "vendeur") return null;
 
         if (data.username !== undefined) user.username = data.username;
         if (data.avatar !== undefined) user.avatar = data.avatar;
@@ -197,7 +209,7 @@ export const vendeurService = {
             vendeurProfile = await Vendeur.findByIdAndUpdate(
                 user._id,
                 { $set: allowedProfileData },
-                { new: true }
+                { returnDocument: "after" }
             );
         }
 
@@ -218,6 +230,7 @@ export const vendeurService = {
     // DELETE VENDEUR
     // ============================
     async deleteVendeur(userId: string) {
+        if (!(await User.exists({ _id: userId, role: "vendeur" }))) return null;
         const [user] = await Promise.all([
             User.findByIdAndDelete(userId),
             Vendeur.findByIdAndDelete(userId),

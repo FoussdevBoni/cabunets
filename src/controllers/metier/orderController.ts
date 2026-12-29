@@ -52,7 +52,7 @@ export const createOrder = async (req: Request, res: Response): Promise<Response
       ...result,
     });
   } catch (err: any) {
-    console.error("❌ Erreur createOrder:", err.message || err);
+    console.error("Erreur createOrder:", err?.name || "Error");
 
     if (err.statusCode && err.order) {
       return res.status(err.statusCode).json({
@@ -69,7 +69,7 @@ export const createOrder = async (req: Request, res: Response): Promise<Response
 
     return res.status(500).json({
       error: "Erreur lors de la création de la commande ou de l'initiation du paiement",
-      details: err.message || err,
+      details: "Une erreur interne est survenue.",
     });
   }
 };
@@ -84,7 +84,7 @@ export const getOrders = async (req: Request, res: Response): Promise<Response> 
     const result = await orderService.getOrders({ ...filters, page, limit });
     return res.json(result);
   } catch (err: any) {
-    console.error("getOrders error:", err);
+    console.error("getOrders error:", "Error");
     return res.status(500).json({ error: "Erreur lors de la récupération des commandes" });
   }
 };
@@ -96,7 +96,7 @@ export const getOrdersStats = async (req: Request, res: Response): Promise<Respo
     const stats = await orderService.getOrdersStats(filters);
     return res.json(stats);
   } catch (err: any) {
-    console.error("getOrdersStats error:", err);
+    console.error("getOrdersStats error:", "Error");
     return res.status(500).json({ error: "Erreur lors du calcul des statistiques" });
   }
 };
@@ -105,6 +105,11 @@ export const getOrdersStats = async (req: Request, res: Response): Promise<Respo
 export const getOrderById = async (req: Request, res: Response): Promise<Response> => {
   try {
     const order = await orderService.getOrderById(req.params.id);
+    const actor = req.user!;
+    const isAdmin = actor.role === "admin" || !!actor.impersonatedBy;
+    const isOwner = actor.role === "client" && order.clientId === actor.userId;
+    const isSeller = actor.role === "vendeur" && order.vendeurId === actor.userId;
+    if (!isAdmin && !isOwner && !isSeller) return res.status(403).json({ error: "Accès refusé." });
     return res.json(order);
   } catch (err: any) {
     if (err.statusCode === 404) return res.status(404).json({ error: err.message });
@@ -118,7 +123,7 @@ export const updateOrder = async (req: Request, res: Response): Promise<Response
     const order = await orderService.updateOrder(req.params.id, req.body);
     return res.json(order);
   } catch (err: any) {
-    if (err.statusCode === 404) return res.status(404).json({ error: err.message });
+    if ([400, 404, 409].includes(err.statusCode)) return res.status(err.statusCode).json({ error: err.message });
     return res.status(500).json({ error: "Erreur lors de la mise à jour de la commande" });
   }
 };
@@ -129,7 +134,7 @@ export const deleteOrder = async (req: Request, res: Response): Promise<Response
     await orderService.deleteOrder(req.params.id);
     return res.json({ message: "Commande annulée ; historique conservé" });
   } catch (err: any) {
-    if (err.statusCode === 404) return res.status(404).json({ error: err.message });
+    if ([400, 404, 409].includes(err.statusCode)) return res.status(err.statusCode).json({ error: err.message });
     return res.status(500).json({ error: "Erreur lors de la suppression de la commande" });
   }
 };
@@ -149,7 +154,7 @@ export const deliverOrder = async (req: Request, res: Response): Promise<Respons
     if (err.statusCode === 409) return res.status(409).json({ error: err.message });
     if (err.statusCode === 403) return res.status(403).json({ error: err.message });
     if (err.statusCode === 400) return res.status(400).json({ error: err.message });
-    console.error("Erreur deliverOrder:", err);
+    console.error("Erreur deliverOrder:", "Error");
     return res.status(500).json({ error: "Erreur lors de la mise à jour de la commande" });
   }
 };
@@ -159,24 +164,33 @@ export const syncOrderStatus = async (req: Request, res: Response): Promise<Resp
   try {
     const { id, orderId } = req.params;
     const targetId = id || orderId;
-    const result = await orderService.syncOrderStatus(targetId);
+    const result = await orderService.syncOrderStatus(targetId, req.get("X-Order-Tracking-Key"));
+    const source: any = result.order;
+    const order = source ? {
+      id: String(source._id), _id: String(source._id), status: source.status,
+      paymentInitiationState: source.paymentInitiationState,
+      phoneNumber: source.phoneNumber, paymentPhone: source.paymentPhone,
+      units: source.units, price: source.price, currency: source.currency,
+      network: source.network, failureReason: source.failureReason,
+      failureCode: source.failureCode, reversalReason: source.reversalReason,
+    } : null;
 
     return res.json({
       status: result.order.status,
       depositExistence: result.order.depositExistence,
       depositPaymentStatus: result.depositPaymentStatus,
-      order: result.order,
-      payment: result.payment,
+      order,
     });
   } catch (err: any) {
     if (err.statusCode === 404) return res.status(404).json({ error: err.message });
+    if (err.statusCode === 401) return res.status(401).json({ error: err.message });
     if (err.statusCode === 400) {
       return res.status(400).json({ error: err.message, order: err.order });
     }
-    console.error("❌ Erreur syncOrderStatus:", err.message || err);
+    console.error("Erreur syncOrderStatus:", err?.name || "Error");
     return res.status(500).json({
       error: "Erreur lors de la synchronisation du statut avec Cabupay",
-      details: err.message || err,
+      details: "Une erreur interne est survenue.",
     });
   }
 };
@@ -200,10 +214,10 @@ export const traitOrder = async (req: Request, res: Response): Promise<Response>
     if (err.statusCode === 400) {
       return res.status(400).json({ error: err.message, order: err.order });
     }
-    console.error("❌ Erreur traitOrder:", err.message || err);
+    console.error("Erreur traitOrder:", err?.name || "Error");
     return res.status(500).json({
       error: "Erreur lors de la synchronisation du statut avec Cabupay",
-      details: err.message || err,
+      details: "Une erreur interne est survenue.",
     });
   }
 };
@@ -232,11 +246,11 @@ export const sendPendingWhatsAppMessages = async (
       failed: result.failed,
     });
   } catch (err: any) {
-    console.error("❌ Erreur:", err.message);
+    console.error("Erreur sendPendingWhatsAppMessages:", err?.name || "Error");
     return res.status(500).json({
       success: false,
       error: "Erreur lors de l'envoi des messages",
-      details: err.message,
+      details: "Une erreur interne est survenue.",
     });
   }
 };

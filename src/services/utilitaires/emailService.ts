@@ -1,6 +1,7 @@
 import axios from "axios";
 // src/services/utilitaires/emailService.ts
 import { smtpService } from "../providers/smtpService";
+import validator from "validator";
 
 async function sendEmail(options: Parameters<typeof smtpService.send>[0]): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
@@ -28,6 +29,14 @@ async function sendEmail(options: Parameters<typeof smtpService.send>[0]): Promi
 }
 
 export const emailService = {
+  async sendAdminMessage(options: { to: string; subject: string; text: string; html?: string }): Promise<void> {
+    if (!validator.isEmail(options.to) || /[\r\n]/.test(options.to + options.subject) ||
+        !options.subject.trim() || options.subject.length > 200 || !options.text.trim() ||
+        options.text.length > 20000 || (options.html?.length ?? 0) > 50000) {
+      throw new Error("Invalid email");
+    }
+    await sendEmail({ ...options, html: options.html ?? "" });
+  },
   async sendConfirmationOtp(to: string, otp: string): Promise<void> {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">

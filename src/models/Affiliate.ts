@@ -3,7 +3,7 @@ import mongoose, { Schema, Document } from "mongoose";
 
 export type AffiliateStatus = "en_attente" | "actif" | "suspendu";
 
-export interface IAffiliate extends Document {
+export interface IAffiliate {
   _id: mongoose.Types.ObjectId;   // ⚠️ MÊME _id que User
 
   telephone: string;

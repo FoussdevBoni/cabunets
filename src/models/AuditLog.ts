@@ -1,7 +1,8 @@
 // models/AuditLog.ts
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface IAuditLog extends Document {
+export interface IAuditLog {
+  _id: mongoose.Types.ObjectId;
   actorId: mongoose.Types.ObjectId;        // qui a VRAIMENT agi (admin)
   impersonatedUserId?: mongoose.Types.ObjectId; // sous quelle identité
   action: string;                          // "order.create", "profile.update"...

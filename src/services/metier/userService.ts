@@ -222,16 +222,16 @@ class UserService {
     if (user.role === "vendeur" && profileData) {
       profile = await Vendeur.findByIdAndUpdate(
         user._id,
-        { $set: Object.fromEntries(Object.entries(profileData).filter(([key]) => !["isApproved", "approvedBy", "approvedAt", "_id"].includes(key))) },
-        { new: true }
+        { $set: Object.fromEntries(["whatsappNumber", "advantage", "availability", "paymentAmount", "photoUrls", "networks", "openingTime", "closingTime"].filter(key => profileData[key] !== undefined).map(key => [key, profileData[key]])) },
+        { returnDocument: "after" }
       );
     }
 
     if (user.role === "client" && profileData) {
       profile = await Client.findByIdAndUpdate(
         user._id,
-        { $set: profileData },
-        { new: true }
+        { $set: Object.fromEntries(["whatsappNumber", "rechargePhone", "address"].filter(key => profileData[key] !== undefined).map(key => [key, profileData[key]])) },
+        { returnDocument: "after" }
       );
     }
 

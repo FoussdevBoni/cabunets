@@ -1,7 +1,7 @@
 // models/Client.ts
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface IClient extends Document {
+export interface IClient {
   _id: mongoose.Types.ObjectId;
 
   whatsappNumber: string;

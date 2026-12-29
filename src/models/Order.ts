@@ -1,7 +1,12 @@
 // models/Order.ts
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface IOrder extends Document {
+export interface IOrder {
+  financialFeeSnapshot?: import("../services/metier/financialFeeEngine").FeeQuote;
+  _id: mongoose.Types.ObjectId;
+  paymentConfirmedAt?: Date;
+  commercialSnapshot?: { rate: number; commission: number; sellerNet: number; currency: string };
+  settlementSnapshot?: { saleAmount: number; currency: string; rate: number; baseCurrency: string; baseAmount: number; baseCommission: number; baseSellerNet: number };
   checkoutKey?: string;
   checkoutFingerprint?: string;
   paymentInitiationState?: "starting" | "accepted" | "unknown";
@@ -26,6 +31,8 @@ export interface IOrder extends Document {
   reversalReason?: string;
   reversedAt?: Date;
   reversalReference?: string;
+  refundFinancialStatus?: "PARTIAL" | "FULL";
+  refundSeriesActive?: boolean;
   affiliateVersion: number;
   affiliateSyncedAt?: Date;
   depositExistence?: 'FOUND' | 'NOT_FOUND';
@@ -45,6 +52,20 @@ export interface IOrder extends Document {
 
 const OrderSchema = new Schema<IOrder>(
   {
+    financialFeeSnapshot: { type: Schema.Types.Mixed, default: undefined, immutable: true },
+    paymentConfirmedAt: { type: Date },
+    commercialSnapshot: {
+      type: new Schema({ rate: { type: Number, required: true }, commission: { type: Number, required: true },
+        sellerNet: { type: Number, required: true }, currency: { type: String, required: true } }, { _id: false }),
+      default: undefined, immutable: true
+    },
+    settlementSnapshot: {
+      type: new Schema({ saleAmount: { type: Number, required: true }, currency: { type: String, required: true },
+        rate: { type: Number, required: true }, baseCurrency: { type: String, required: true },
+        baseAmount: { type: Number, required: true }, baseCommission: { type: Number, required: true },
+        baseSellerNet: { type: Number, required: true } }, { _id: false }),
+      default: undefined
+    },
     checkoutKey: { type: String, unique: true, sparse: true, select: false },
     checkoutFingerprint: { type: String, select: false },
     paymentInitiationState: { type: String, enum: ["starting", "accepted", "unknown"] },
@@ -66,7 +87,7 @@ const OrderSchema = new Schema<IOrder>(
     clientId: { type: String, required: false },
     vendeurName: { type: String, required: true },
     vendeurPhone: { type: String, required: false },
-    depositId: { type: String, required: false, index: true },
+    depositId: { type: String, required: false },
     providerTransactionId: { type: String, required: false },
     failureReason: { type: String, required: false },
     failureCode: { type: String, required: false },
@@ -75,6 +96,8 @@ const OrderSchema = new Schema<IOrder>(
     reversalReason: String,
     reversedAt: Date,
     reversalReference: String,
+    refundFinancialStatus: { type: String, enum: ["PARTIAL", "FULL"] },
+    refundSeriesActive: { type: Boolean, default: false },
     status: {
       type: String,
       required: true,
@@ -131,5 +154,6 @@ OrderSchema.virtual('reference').get(function() {
 OrderSchema.index({ status: 1, whatsappSent: 1, whatsappProcessing: 1 });
 OrderSchema.index({ whatsappProcessing: 1, whatsappProcessingAt: 1 });
 OrderSchema.index({ depositId: 1 });
+OrderSchema.index({ vendeurId: 1, status: 1 });
 
 export const Order = mongoose.model<IOrder>("Order", OrderSchema);

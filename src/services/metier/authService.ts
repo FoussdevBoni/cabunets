@@ -12,7 +12,6 @@ import { emailService } from "../utilitaires/emailService";
 import { validators } from "../../utils/validators";
 import { otp as otpUtil } from "../../utils/otp";
 import {
-  AppError,
   AuthError,
   NotFoundError,
   ValidationError,
@@ -52,15 +51,16 @@ const PASSWORD_RESET_TTL_MINUTES = 10;
 export const authService = {
   // ---------- LOGIN ----------
   async login(email: string, password: string) {
-    const user = await User.findOne({ email }).select("+password");
-    if (!user) {
-      throw new NotFoundError("Utilisateur non trouvé");
+    if (typeof email !== "string" || typeof password !== "string" || email.length > 254 || password.length > 1024) {
+      throw new AuthError("Email ou mot de passe incorrect.");
     }
-
-    if (!user.isActive) throw new AuthError("Compte désactivé.");
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select("+password");
+    if (!user || !user.isActive) {
+      throw new AuthError("Email ou mot de passe incorrect.");
+    }
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      throw new AuthError("Mot de passe incorrect");
+      throw new AuthError("Email ou mot de passe incorrect.");
     }
 
     user.lastLoginAt = new Date();
@@ -127,14 +127,14 @@ export const authService = {
         }
         await user.save({ session });
         if (role === "vendeur") {
-          [profile] = await Vendeur.create([{ ...(profileData ?? {}), _id: user._id, email }], { session });
+          const sellerProfile = { ...(profileData ?? {}), _id: user._id, email };
+          [profile] = await Vendeur.create([sellerProfile], { session });
         } else {
-          [profile] = await Client.create([{
-            ...(profileData ?? {}), _id: user._id,
-            whatsappNumber: profileData?.whatsappNumber ?? affiliatePhone ?? payload.telephone
-          }], { session });
+          const clientProfile = { ...(profileData ?? {}), _id: user._id,
+            whatsappNumber: profileData?.whatsappNumber ?? affiliatePhone ?? payload.telephone };
+          [profile] = await Client.create([clientProfile], { session });
         }
-        if (payload.becomeAffiliate) await Affiliate.create([{
+        if (payload.becomeAffiliate && affiliatePhone) await Affiliate.create([{
           _id: user._id, telephone: affiliatePhone, telephoneVerifie: false, statut: "en_attente"
         }], { session });
         await referralService.attribuerParrain(String(user._id), payload.referralCode, "lien", session);
@@ -143,8 +143,8 @@ export const authService = {
     // Envoi de l'email (on ne bloque pas si échec)
     try {
       await emailService.sendConfirmationOtp(email, code);
-    } catch (err) {
-      console.error("Échec envoi email de confirmation :", err);
+    } catch {
+      console.error("Envoi de confirmation indisponible.");
     }
 
     return {
@@ -234,7 +234,7 @@ export const authService = {
         $unset: { passwordResetOtp: 1, passwordResetExpires: 1, passwordResetAttempts: 1 },
       });
       console.error("[Password reset] SMTP delivery failed");
-      throw new AppError(503, "L’envoi du code est momentanément indisponible. Réessayez plus tard.");
+      // The public response remains identical for existing and unknown accounts.
     }
 
     return { sent: true };
@@ -326,32 +326,28 @@ export const authService = {
     let clientProfile = null;
 
     if (user.role === "vendeur" && profileData) {
-      const allowedProfileData = {
-        whatsappNumber: profileData.whatsappNumber,
-        advantage: profileData.advantage,
-        availability: profileData.availability,
-        paymentAmount: profileData.paymentAmount,
-        photoUrls: profileData.photoUrls,
-        networks: profileData.networks,
-      };
+      const allowedProfileData = Object.fromEntries(
+        ["whatsappNumber", "advantage", "availability", "paymentAmount", "photoUrls", "networks", "openingTime", "closingTime"]
+          .filter(key => profileData[key] !== undefined).map(key => [key, profileData[key]])
+      );
 
       vendeurProfile = await Vendeur.findByIdAndUpdate(
         user._id,
         { $set: allowedProfileData },
-        { new: true }
+        { returnDocument: "after" }
       );
     }
 
     if (user.role === "client" && profileData) {
-      const allowedProfileData = {
-        whatsappNumber: profileData.whatsappNumber,
-        rechargePhone: profileData.rechargePhone,
-      };
+      const allowedProfileData = Object.fromEntries(
+        ["whatsappNumber", "rechargePhone", "address"]
+          .filter(key => profileData[key] !== undefined).map(key => [key, profileData[key]])
+      );
 
       clientProfile = await Client.findByIdAndUpdate(
         user._id,
         { $set: allowedProfileData },
-        { new: true }
+        { returnDocument: "after" }
       );
     }
 

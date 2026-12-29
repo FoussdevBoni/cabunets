@@ -19,7 +19,7 @@ export const notificationService = {
     return await Notification.findByIdAndUpdate(
       id,
       { ...data, updatedAt: new Date() },
-      { new: true }
+      { returnDocument: "after" }
     );
   },
 
@@ -46,7 +46,7 @@ export const notificationService = {
   },
 
   async getNotificationsByType(type: string): Promise<INotification[]> {
-    return await Notification.find({ type }).sort({ createdAt: -1 });
+    return await Notification.find({ type: type as INotification["type"] }).sort({ createdAt: -1 });
   },
 
   async getNotificationsByReceiver(userId: string): Promise<INotification[]> {
@@ -104,7 +104,7 @@ export const notificationService = {
         $addToSet: { readBy: userId },
         updatedAt: new Date()
       },
-      { new: true }
+      { returnDocument: "after" }
     );
   },
 
@@ -142,7 +142,7 @@ export const notificationService = {
         whatsappSentAt: data.sentAt,
         updatedAt: new Date(),
       },
-      { new: true }
+      { returnDocument: "after" }
     );
   },
 
@@ -154,7 +154,26 @@ export const notificationService = {
         whatsappSentAt: null,
         updatedAt: new Date(),
       },
-      { new: true }
+      { returnDocument: "after" }
     );
+  },
+
+  async reserveWhatsAppResend(id: string, cooldownMs = 60_000): Promise<INotification | null> {
+    const cutoff = new Date(Date.now() - cooldownMs);
+    return await Notification.findOneAndUpdate({
+      _id: id,
+      type: "whatsapp",
+      $or: [
+        { whatsappResendAttemptedAt: { $exists: false } },
+        { whatsappResendAttemptedAt: { $lte: cutoff } },
+      ],
+    }, {
+      $set: {
+        whatsappResendAttemptedAt: new Date(),
+        whatsappSent: false,
+        whatsappSentAt: null,
+        updatedAt: new Date(),
+      },
+    }, { returnDocument: "after" });
   },
 };

@@ -1,5 +1,5 @@
 // models/Setting.ts
-import mongoose, { Schema, Document, Model } from "mongoose";
+import mongoose, { Schema, Document, Model, HydratedDocument } from "mongoose";
 
 export interface IExchangeRate {
   currency: string;
@@ -7,7 +7,10 @@ export interface IExchangeRate {
   isActive: boolean;
 }
 
-export interface ISetting extends Document {
+export interface ISetting {
+  _id: mongoose.Types.ObjectId;
+  baseCurrencyLocked?: boolean;
+  historicalRevision?: number;
   // Commission
   commissionRate: number;
   
@@ -36,7 +39,7 @@ export interface ISetting extends Document {
 }
 
 export interface ISettingModel extends Model<ISetting> {
-  getDefault(): Promise<ISetting>;
+  getDefault(): Promise<HydratedDocument<ISetting>>;
 }
 
 const ExchangeRateSchema = new Schema<IExchangeRate>(
@@ -63,6 +66,8 @@ const ExchangeRateSchema = new Schema<IExchangeRate>(
 
 const SettingSchema = new Schema<ISetting, ISettingModel>(
   {
+    baseCurrencyLocked: { type: Boolean, default: false },
+    historicalRevision: { type: Number, default: 0 },
     commissionRate: {
       type: Number,
       required: true,
@@ -116,9 +121,38 @@ const SettingSchema = new Schema<ISetting, ISettingModel>(
   }
 );
 
+SettingSchema.pre("save", async function () {
+  if (!this.isNew && this.isModified("baseCurrencyLocked") && !this.baseCurrencyLocked)
+    throw new Error("Déverrouillage de la devise de base interdit.");
+  if (this.isNew || !this.isModified("baseCurrency")) return;
+  const { Order } = await import("./Order");
+  const { default: Retrait } = await import("./Retrait");
+  const current = await mongoose.model("Setting").findById(this._id).lean() as any;
+  if (current?.baseCurrencyLocked || await Order.exists({}) || await Retrait.exists({}))
+    throw new Error("La devise de base est verrouillée par les opérations financières.");
+});
+
+for (const operation of ["updateOne", "updateMany", "findOneAndUpdate", "replaceOne"] as const) {
+  SettingSchema.pre(operation, async function () {
+    const update = this.getUpdate() as any;
+    if (!update || Array.isArray(update) || operation === "replaceOne")
+      throw new Error("Remplacement de configuration financière interdit.");
+    const changes = [update, update.$set, update.$unset, update.$rename].filter(Boolean);
+    if (changes.some(x => Object.prototype.hasOwnProperty.call(x, "baseCurrencyLocked")) &&
+      !(update.$set?.baseCurrencyLocked === true && changes.filter(x => Object.prototype.hasOwnProperty.call(x, "baseCurrencyLocked")).length === 1))
+      throw new Error("Déverrouillage de la devise de base interdit.");
+    if (!changes.some(x => Object.prototype.hasOwnProperty.call(x, "baseCurrency"))) return;
+    const { Order } = await import("./Order");
+    const { default: Retrait } = await import("./Retrait");
+    const current = await mongoose.model("Setting").findOne(this.getFilter()).lean() as any;
+    if (current?.baseCurrencyLocked || await Order.exists({}) || await Retrait.exists({}))
+      throw new Error("La devise de base est verrouillée par les opérations financières.");
+  });
+}
+
 // ==================== STATIC METHODS ====================
 
-SettingSchema.static('getDefault', async function getDefault(): Promise<ISetting> {
+SettingSchema.static('getDefault', async function getDefault(): Promise<HydratedDocument<ISetting>> {
   let setting = await this.findOne();
   if (!setting) {
     setting = await this.create({
@@ -145,7 +179,7 @@ SettingSchema.static('getDefault', async function getDefault(): Promise<ISetting
  * Met à jour le taux de commission
  */
 SettingSchema.method('updateCommission', async function updateCommission(
-  this: ISetting,
+  this: HydratedDocument<ISetting>,
   newRate: number,
   updatedBy?: string
 ): Promise<ISetting> {
@@ -158,7 +192,7 @@ SettingSchema.method('updateCommission', async function updateCommission(
  * Met à jour un taux de change
  */
 SettingSchema.method('updateExchangeRate', async function updateExchangeRate(
-  this: ISetting,
+  this: HydratedDocument<ISetting>,
   currency: string,
   rate: number,
   updatedBy?: string

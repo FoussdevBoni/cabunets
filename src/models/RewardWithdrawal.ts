@@ -14,7 +14,7 @@ export type RewardWithdrawalChannel =
   | "africell_money"
   | "manuel";
 
-export interface IRewardWithdrawal extends Document {
+export interface IRewardWithdrawal {
   _id: mongoose.Types.ObjectId;
 
   affiliateId: mongoose.Types.ObjectId;

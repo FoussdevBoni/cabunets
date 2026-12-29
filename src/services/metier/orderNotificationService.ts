@@ -10,7 +10,7 @@ export class OrderNotificationService {
         whatsappSent: { $ne: true }, whatsappProcessing: { $ne: true },
         vendeurPhone: { $exists: true, $nin: ["", null] },
       }, { $set: { whatsappProcessing: true, whatsappProcessingAt: new Date() },
-        $inc: { __v: 1 } }, { new: true });
+        $inc: { __v: 1 } }, { returnDocument: "after" });
       if (!claimed) return false;
       const accepted = await cabupayWhatsappService.notifyNewOrder({
         orderId: String(claimed._id),

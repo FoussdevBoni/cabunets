@@ -13,7 +13,7 @@ export async function affiliateTransaction<T>(
     await session.withTransaction(async () => {
       const affiliate = await Affiliate.findOneAndUpdate(
         { _id: affiliateId, ...(requireActive ? { statut: "actif" } : {}) },
-        { $inc: { ledgerVersion: 1 } }, { new: true, session }
+        { $inc: { ledgerVersion: 1 } }, { returnDocument: "after", session }
       );
       if (!affiliate) throw new ForbiddenError("Profil affilié actif requis.");
       result = await action(session);

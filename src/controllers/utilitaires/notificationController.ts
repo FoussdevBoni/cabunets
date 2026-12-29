@@ -4,6 +4,7 @@ import { notificationService } from '../../services/utilitaires/notificationServ
 import { cabupayWhatsappService } from '../../services/providers/cabupayWhatsappService';
 import { Client } from '../../models/Client';
 import { Vendeur } from '../../models/Vendeur';
+import { validNotificationAttachments } from "../../services/utilitaires/notificationAttachmentSecurity";
 
 const sendWhatsAppNotification = async (notificationId: string) => {
     try {
@@ -66,7 +67,7 @@ const sendWhatsAppNotification = async (notificationId: string) => {
                         const success = result === true ;
                         return { phoneNumber, success };
                     } catch (error) {
-                        console.error(`❌ Erreur envoi WhatsApp à ${phoneNumber}:`, error);
+                        console.error("Envoi WhatsApp indisponible.");
                         return { phoneNumber, success: false };
                     }
                 })
@@ -108,7 +109,7 @@ const sendWhatsAppNotification = async (notificationId: string) => {
         return { sentCount, failedCount, total: phoneNumbers.length, failedNumbers };
 
     } catch (error) {
-        console.error('❌ Erreur sendWhatsAppNotification:', error);
+        console.error('❌ Erreur sendWhatsAppNotification:', "Error");
         throw error;
     }
 };
@@ -129,6 +130,10 @@ export const createNotification = async (req: Request, res: Response): Promise<R
 
         if (!body) {
             return res.status(400).json({ error: 'Le contenu est obligatoire' });
+        }
+        const actorId = req.user?.impersonatedBy?.adminId ?? req.user?.userId ?? "";
+        if (!validNotificationAttachments(attachments, type || "general", actorId)) {
+            return res.status(400).json({ error: "Pièces jointes invalides ou stockage privé requis." });
         }
 
         const notification = await notificationService.createNotification({
@@ -178,7 +183,7 @@ export const createNotification = async (req: Request, res: Response): Promise<R
                                 const success = result === true ;
                                 return { phoneNumber, success };
                             } catch (error) {
-                                console.error(`❌ Erreur envoi WhatsApp à ${phoneNumber}:`, error);
+                                console.error("Envoi WhatsApp indisponible.");
                                 return { phoneNumber, success: false };
                             }
                         })
@@ -203,7 +208,7 @@ export const createNotification = async (req: Request, res: Response): Promise<R
                     });
                 }
             } catch (whatsappError) {
-                console.error('❌ Erreur envoi WhatsApp:', whatsappError);
+                console.error('❌ Erreur envoi WhatsApp:', "Error");
             }
         }
 
@@ -214,10 +219,10 @@ export const createNotification = async (req: Request, res: Response): Promise<R
         });
 
     } catch (err: any) {
-        console.error('❌ Erreur createNotification:', err.message || err);
+        console.error('Erreur createNotification:', err?.name || "Error");
         return res.status(500).json({
             error: 'Erreur lors de la création de la notification',
-            details: err.message || err,
+            details: 'Une erreur interne est survenue.',
         });
     }
 };
@@ -226,12 +231,20 @@ export const getNotifications = async (req: Request, res: Response): Promise<Res
     try {
         const { day, week, month, year, type, receiver, ...filters } = req.query;
         let query: any = { ...filters };
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        if (!isAdmin) {
+            query.$or = [
+                { type: "general" },
+                { type: "private", receivers: req.user!.userId },
+                { type: "whatsapp", receivers: req.user!.userId },
+            ];
+        }
 
         if (type) {
             query.type = type;
         }
 
-        if (receiver) {
+        if (receiver && isAdmin) {
             query.$or = [
                 { type: 'general' },
                 { type: 'private', receivers: receiver },
@@ -270,7 +283,7 @@ export const getNotifications = async (req: Request, res: Response): Promise<Res
         const notifications = await notificationService.getNotifications(query);
         return res.json(notifications);
     } catch (err: any) {
-        console.error('❌ Erreur getNotifications:', err.message || err);
+        console.error('❌ Erreur getNotifications:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la récupération des notifications' });
     }
 };
@@ -281,22 +294,36 @@ export const getNotificationById = async (req: Request, res: Response): Promise<
         if (!notification) {
             return res.status(404).json({ error: 'Notification non trouvée' });
         }
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        if (!isAdmin && notification.type !== "general" && !notification.receivers?.includes(req.user!.userId)) {
+            return res.status(403).json({ error: 'Accès refusé.' });
+        }
         return res.json(notification);
     } catch (err: any) {
-        console.error('❌ Erreur getNotificationById:', err.message || err);
+        console.error('❌ Erreur getNotificationById:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la récupération de la notification' });
     }
 };
 
 export const updateNotification = async (req: Request, res: Response): Promise<Response> => {
     try {
-        const notification = await notificationService.updateNotification(req.params.id, req.body);
+        const existing = await notificationService.getNotificationById(req.params.id);
+        if (!existing) return res.status(404).json({ error: "Notification non trouvée" });
+        const actorId = req.user?.impersonatedBy?.adminId ?? req.user?.userId ?? "";
+        const type = req.body.type ?? existing.type;
+        const attachments = req.body.attachments ?? existing.attachments;
+        if (!validNotificationAttachments(attachments, type, actorId, existing.attachments ?? [])) {
+            return res.status(400).json({ error: "Pièces jointes invalides ou stockage privé requis." });
+        }
+        const changes = Object.fromEntries(["title", "body", "type", "receivers", "attachments"]
+            .filter(key => req.body[key] !== undefined).map(key => [key, req.body[key]]));
+        const notification = await notificationService.updateNotification(req.params.id, changes);
         if (!notification) {
             return res.status(404).json({ error: 'Notification non trouvée' });
         }
         return res.json(notification);
     } catch (err: any) {
-        console.error('❌ Erreur updateNotification:', err.message || err);
+        console.error('❌ Erreur updateNotification:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la mise à jour de la notification' });
     }
 };
@@ -309,7 +336,7 @@ export const deleteNotification = async (req: Request, res: Response): Promise<R
         }
         return res.json({ message: 'Notification supprimée avec succès' });
     } catch (err: any) {
-        console.error('❌ Erreur deleteNotification:', err.message || err);
+        console.error('❌ Erreur deleteNotification:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la suppression de la notification' });
     }
 };
@@ -326,7 +353,7 @@ export const deleteManyNotifications = async (req: Request, res: Response): Prom
             deletedCount: result.deletedCount
         });
     } catch (err: any) {
-        console.error('❌ Erreur deleteManyNotifications:', err.message || err);
+        console.error('❌ Erreur deleteManyNotifications:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la suppression multiple' });
     }
 };
@@ -334,21 +361,26 @@ export const deleteManyNotifications = async (req: Request, res: Response): Prom
 export const getNotificationsByType = async (req: Request, res: Response): Promise<Response> => {
     try {
         const { type } = req.params;
-        const notifications = await notificationService.getNotificationsByType(type);
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        const notifications = isAdmin
+            ? await notificationService.getNotificationsByType(type)
+            : (await notificationService.getNotificationsByReceiver(req.user!.userId)).filter(item => item.type === type);
         return res.json(notifications);
     } catch (err: any) {
-        console.error('❌ Erreur getNotificationsByType:', err.message || err);
+        console.error('❌ Erreur getNotificationsByType:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la récupération des notifications' });
     }
 };
 
 export const getNotificationsByReceiver = async (req: Request, res: Response): Promise<Response> => {
     try {
-        const { userId } = req.params;
-        const notifications = await notificationService.getNotificationsByReceiver(userId);
+        const { userId: requestedUserId } = req.params;
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        if (!isAdmin && requestedUserId !== req.user?.userId) return res.status(403).json({ error: 'Accès refusé.' });
+        const notifications = await notificationService.getNotificationsByReceiver(isAdmin ? requestedUserId : req.user!.userId);
         return res.json(notifications);
     } catch (err: any) {
-        console.error('❌ Erreur getNotificationsByReceiver:', err.message || err);
+        console.error('❌ Erreur getNotificationsByReceiver:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la récupération des notifications' });
     }
 };
@@ -359,33 +391,56 @@ export const getNotificationsByDateRange = async (req: Request, res: Response): 
         if (!startDate || !endDate) {
             return res.status(400).json({ error: 'startDate et endDate sont obligatoires' });
         }
-        const notifications = await notificationService.getNotificationsByDateRange(
-            new Date(startDate as string),
-            new Date(endDate as string)
-        );
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        const notifications = isAdmin
+            ? await notificationService.getNotificationsByDateRange(new Date(startDate as string), new Date(endDate as string))
+            : (await notificationService.getNotificationsByReceiver(req.user!.userId)).filter(item => {
+                const createdAt = new Date(item.createdAt).getTime();
+                return createdAt >= new Date(startDate as string).getTime() && createdAt <= new Date(endDate as string).getTime();
+            });
         return res.json(notifications);
     } catch (err: any) {
-        console.error('❌ Erreur getNotificationsByDateRange:', err.message || err);
+        console.error('❌ Erreur getNotificationsByDateRange:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la récupération des notifications' });
     }
 };
 
 export const getTodayNotifications = async (req: Request, res: Response): Promise<Response> => {
     try {
-        const notifications = await notificationService.getTodayNotifications();
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        const notifications = isAdmin
+            ? await notificationService.getTodayNotifications()
+            : (await notificationService.getNotificationsByReceiver(req.user!.userId)).filter(item => {
+                const date = new Date(item.createdAt);
+                return date.getFullYear() === new Date().getFullYear() && date.getMonth() === new Date().getMonth() && date.getDate() === new Date().getDate();
+            });
         return res.json(notifications);
     } catch (err: any) {
-        console.error('❌ Erreur getTodayNotifications:', err.message || err);
+        console.error('❌ Erreur getTodayNotifications:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la récupération des notifications du jour' });
     }
 };
 
 export const getNotificationsStats = async (req: Request, res: Response): Promise<Response> => {
     try {
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        if (!isAdmin) {
+            const notifications = await notificationService.getNotificationsByReceiver(req.user!.userId);
+            const counts = notifications.reduce((result: Record<string, number>, item) => {
+                result[item.type] = (result[item.type] || 0) + 1;
+                return result;
+            }, {});
+            const today = new Date();
+            const todayCount = notifications.filter(item => {
+                const date = new Date(item.createdAt);
+                return date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() === today.getDate();
+            }).length;
+            return res.json({ stats: Object.entries(counts).map(([_id, count]) => ({ _id, count })), todayCount, total: notifications.length });
+        }
         const stats = await notificationService.getStats();
         return res.json(stats);
     } catch (err: any) {
-        console.error('❌ Erreur getNotificationsStats:', err.message || err);
+        console.error('❌ Erreur getNotificationsStats:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la récupération des statistiques' });
     }
 };
@@ -393,11 +448,15 @@ export const getNotificationsStats = async (req: Request, res: Response): Promis
 export const markAsRead = async (req: Request, res: Response): Promise<Response> => {
     try {
         const { id } = req.params;
-        const { userId } = req.body;
+        const userId = req.user!.userId;
 
         if (!userId) {
             return res.status(400).json({ error: 'userId est obligatoire' });
         }
+
+        const existing = await notificationService.getNotificationById(id);
+        if (!existing) return res.status(404).json({ error: 'Notification non trouvée' });
+        if (existing.type !== "general" && !existing.receivers?.includes(userId)) return res.status(403).json({ error: 'Accès refusé.' });
 
         const notification = await notificationService.markAsRead(id, userId);
         if (!notification) {
@@ -410,14 +469,14 @@ export const markAsRead = async (req: Request, res: Response): Promise<Response>
             notification
         });
     } catch (err: any) {
-        console.error('❌ Erreur markAsRead:', err.message || err);
+        console.error('❌ Erreur markAsRead:', "Error");
         return res.status(500).json({ error: 'Erreur lors du marquage de la notification' });
     }
 };
 
 export const markAllAsRead = async (req: Request, res: Response): Promise<Response> => {
     try {
-        const { userId } = req.body;
+        const userId = req.user!.userId;
 
         if (!userId) {
             return res.status(400).json({ error: 'userId est obligatoire' });
@@ -431,14 +490,17 @@ export const markAllAsRead = async (req: Request, res: Response): Promise<Respon
             modifiedCount: result.modifiedCount
         });
     } catch (err: any) {
-        console.error('❌ Erreur markAllAsRead:', err.message || err);
+        console.error('❌ Erreur markAllAsRead:', "Error");
         return res.status(500).json({ error: 'Erreur lors du marquage des notifications' });
     }
 };
 
 export const getUnreadCount = async (req: Request, res: Response): Promise<Response> => {
     try {
-        const { userId } = req.params;
+        const { userId: requestedUserId } = req.params;
+        const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+        if (!isAdmin && requestedUserId !== req.user?.userId) return res.status(403).json({ error: 'Accès refusé.' });
+        const userId = isAdmin ? requestedUserId : req.user!.userId;
 
         if (!userId) {
             return res.status(400).json({ error: 'userId est obligatoire' });
@@ -449,7 +511,7 @@ export const getUnreadCount = async (req: Request, res: Response): Promise<Respo
 
         return res.json({ unreadCount });
     } catch (err: any) {
-        console.error('❌ Erreur getUnreadCount:', err.message || err);
+        console.error('❌ Erreur getUnreadCount:', "Error");
         return res.status(500).json({ error: 'Erreur lors du comptage des notifications non lues' });
     }
 };
@@ -457,7 +519,7 @@ export const getUnreadCount = async (req: Request, res: Response): Promise<Respo
 export const isRead = async (req: Request, res: Response): Promise<Response> => {
     try {
         const { id } = req.params;
-        const { userId } = req.query;
+        const userId = req.user!.userId;
 
         if (!userId) {
             return res.status(400).json({ error: 'userId est obligatoire' });
@@ -466,7 +528,7 @@ export const isRead = async (req: Request, res: Response): Promise<Response> => 
         const read = await notificationService.isRead(id, userId as string);
         return res.json({ read });
     } catch (err: any) {
-        console.error('❌ Erreur isRead:', err.message || err);
+        console.error('❌ Erreur isRead:', "Error");
         return res.status(500).json({ error: 'Erreur lors de la vérification' });
     }
 };
@@ -484,7 +546,10 @@ export const resendWhatsAppNotification = async (req: Request, res: Response): P
             return res.status(400).json({ error: 'Cette notification n\'est pas de type WhatsApp' });
         }
 
-        await notificationService.resetWhatsAppStatus(id);
+        const reserved = await notificationService.reserveWhatsAppResend(id);
+        if (!reserved) {
+            return res.status(429).json({ error: 'Un renvoi de cette notification a déjà été demandé récemment.' });
+        }
 
         const result = await sendWhatsAppNotification(id);
 
@@ -504,10 +569,10 @@ export const resendWhatsAppNotification = async (req: Request, res: Response): P
         });
 
     } catch (err: any) {
-        console.error('❌ Erreur resendWhatsAppNotification:', err.message || err);
+        console.error('Erreur resendWhatsAppNotification:', err?.name || "Error");
         return res.status(500).json({
             error: 'Erreur lors du renvoi de la notification WhatsApp',
-            details: err.message || err,
+            details: 'Une erreur interne est survenue.',
         });
     }
 };
@@ -528,10 +593,10 @@ export const getWhatsAppStatus = async (req: Request, res: Response): Promise<Re
         });
 
     } catch (err: any) {
-        console.error('❌ Erreur getWhatsAppStatus:', err.message || err);
+        console.error('Erreur getWhatsAppStatus:', err?.name || "Error");
         return res.status(500).json({
             error: 'Erreur lors de la récupération du statut WhatsApp',
-            details: err.message || err,
+            details: 'Une erreur interne est survenue.',
         });
     }
 };

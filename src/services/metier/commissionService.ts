@@ -185,7 +185,7 @@ export const commissionService = {
       const sourceOrderId = commission.sourceType === "order" ? commission.sourceId : commission.qualifyingOrderId;
       if (!sourceOrderId) throw new ConflictError("La vente admissible doit être référencée.");
       const order = await Order.findOneAndUpdate({ _id: sourceOrderId, status: "DELIVERED" },
-        { $inc: { affiliateVersion: 1 } }, { session, new: true });
+        { $inc: { affiliateVersion: 1 } }, { session, returnDocument: "after" });
       if (!order) throw new ConflictError("La commande doit être payée et livrée.");
       if (commission.sourceType === "seller_activation") {
         const seller = await Vendeur.findOne({ _id: commission.sourceId, isApproved: true }).session(session);
@@ -303,7 +303,7 @@ export const commissionService = {
       try {
         const result = await this.validate(String(item._id));
         if (!result.alreadyValidated) modifiedCount++;
-      } catch (error) { console.error("Commission non validée", String(item._id), error); }
+      } catch { console.error("Commission non validée", String(item._id)); }
     }
     return { modifiedCount, timestamp: new Date() };
   },

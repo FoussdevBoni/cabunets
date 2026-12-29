@@ -1,4 +1,5 @@
-import { verifyGatewayHeader } from "../../utils/authSecrets";
+import { assertFinancialInitiationsEnabled } from "../../operations/infrastructure";
+import { cabupayAuthHeaders, cabupayBaseUrl } from "../../utils/cabupayAuth";
 import axios from 'axios';
 
 export interface CreateDepositDTO {
@@ -36,43 +37,46 @@ export interface CabupayWebhookPayload {
   clientReference: string;
   depositId: string;
   status: 'COMPLETED' | 'FAILED' | string;
+  amount?: number | string;
+  currency?: string;
   failureReason?: string;
   providerTransactionId?: string;
 }
 
 export class CabupayPaymentService {
-  private baseUrl = process.env.CABUPAY_URL || 'https://cabupay-production.up.railway.app/v1';
-  private paymentsUrl = `${this.baseUrl}/payments`;
+  private get paymentsUrl() { return `${cabupayBaseUrl()}/payments`; }
 
   /**
    * 1. Déterminer l'opérateur (correspondent) à partir d'un numéro de téléphone
    */
   public async predictCorrespondent(phone: string): Promise<PredictCorrespondentResponse> {
     try {
-      console.log('[CabupayPaymentService] Prédiction de l\'opérateur pour:', phone);
+      console.log('[CabupayPaymentService] Prédiction de l\'opérateur pour:');
 
       const response = await axios.post(
         `${this.paymentsUrl}/predict-correspondent`,
         { phoneNumber: phone },
         {
           headers: {
+          ...cabupayAuthHeaders(),
             'Content-Type': 'application/json',
           },
-          timeout: 5000,
+          maxRedirects: 0,
+        timeout: 5000,
         }
       );
 
-      console.log('[CabupayPaymentService] Opérateur détecté:', response.data?.data?.correspondent);
+      console.log('[CabupayPaymentService] Opérateur détecté:');
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayPaymentService] Rejet lors de la prédiction:', error.response.data);
+        console.error('[CabupayPaymentService] Rejet lors de la prédiction:', error.response.status);
         throw new Error(error.response.data?.error || error.response.data?.message || 'Erreur lors de la détection de l\'opérateur');
       } else if (error.request) {
         console.error('[CabupayPaymentService] Aucune réponse de Cabupay (Timeout)');
         throw new Error('Le service Cabupay est injoignable (Timeout réseau)');
       } else {
-        console.error('[CabupayPaymentService] Erreur de prédiction:', error.message);
+        console.error('[CabupayPaymentService] Erreur de prédiction:');
         throw new Error(error.message);
       }
     }
@@ -82,6 +86,7 @@ export class CabupayPaymentService {
    * 2. Initier un dépôt (Paiement Mobile Money via Cabupay)
    */
   public async createDeposit(payload: CreateDepositDTO): Promise<InitiatePaymentResponse> {
+    assertFinancialInitiationsEnabled();
     try {
       const body = {
         appId: payload.appId,
@@ -96,12 +101,14 @@ export class CabupayPaymentService {
         payerType: 'MMO',
       };
 
-      console.log('[CabupayPaymentService] Envoi de la demande d\'initiation...', body.clientReference);
+      console.log('[CabupayPaymentService] Envoi de la demande d\'initiation...');
 
       const response = await axios.post(`${this.paymentsUrl}/initiate`, body, {
         headers: {
+          ...cabupayAuthHeaders(),
           'Content-Type': 'application/json',
         },
+        maxRedirects: 0,
         timeout: 10000,
       });
 
@@ -109,13 +116,13 @@ export class CabupayPaymentService {
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayPaymentService] Rejet par le serveur:', error.response.data);
+        console.error('[CabupayPaymentService] Rejet par le serveur:', error.response.status);
         throw new Error(error.response.data?.error || error.response.data?.message || 'Erreur lors de l\'initiation du paiement');
       } else if (error.request) {
         console.error('[CabupayPaymentService] Aucune réponse de Cabupay (Timeout)');
         throw new Error('Le service Cabupay est injoignable (Timeout réseau)');
       } else {
-        console.error('[CabupayPaymentService] Erreur de configuration:', error.message);
+        console.error('[CabupayPaymentService] Erreur de configuration:');
         throw new Error(error.message);
       }
     }
@@ -126,17 +133,17 @@ export class CabupayPaymentService {
    */
   public async getTransactionStatus(referenceOrId: string): Promise<any> {
     try {
-      console.log(`[CabupayPaymentService] Vérification du statut pour: ${referenceOrId}`);
+      console.log("[Cabupay] Événement fournisseur.");
       
       const response = await axios.get(`${this.paymentsUrl}/${referenceOrId}`, {
+        headers: cabupayAuthHeaders(),
+        maxRedirects: 0,
         timeout: 5000,
       });
-
-      console.log(response.data)
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayPaymentService] Erreur lors de la récupération:', error.response.data);
+        console.error('[CabupayPaymentService] Erreur lors de la récupération:', error.response.status);
         throw new Error(error.response.data?.error || 'Transaction introuvable');
       }
       throw new Error(`[CabupayPaymentService] Échec de la vérification du statut: ${error.message}`);
@@ -148,16 +155,18 @@ export class CabupayPaymentService {
    */
   public async getDeposit(depositId: string): Promise<any> {
     try {
-      console.log(`[CabupayPaymentService] Vérification du statut pour: ${depositId}`);
+      console.log("[Cabupay] Événement fournisseur.");
       
       const response = await axios.get(`${this.paymentsUrl}/deposite/${depositId}`, {
+        headers: cabupayAuthHeaders(),
+        maxRedirects: 0,
         timeout: 5000,
       });
 
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayPaymentService] Erreur lors de la récupération:', error.response.data);
+        console.error('[CabupayPaymentService] Erreur lors de la récupération:', error.response.status);
         throw new Error(error.response.data?.error || 'Transaction introuvable');
       }
       throw new Error(`[CabupayPaymentService] Échec de la vérification du statut: ${error.message}`);
@@ -170,9 +179,9 @@ export class CabupayPaymentService {
     payload: CabupayWebhookPayload,
     signatureHeader?: string
   ): CabupayWebhookPayload {
-    verifyGatewayHeader(signatureHeader);
+    // La signature est v�rifi�e par le middleware de la route.
 
-    console.log(`[CabupayPaymentService Webhook] Notification reçue pour Ref: ${payload.clientReference} | Statut: ${payload.status}`);
+    console.log("[Cabupay] Événement fournisseur.");
 
     return payload;
   }

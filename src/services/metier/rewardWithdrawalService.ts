@@ -82,7 +82,7 @@ export const rewardWithdrawalService = {
   async approve(withdrawalId: string, adminId: string) {
     const withdrawal = await RewardWithdrawal.findOneAndUpdate(
       { _id: withdrawalId, status: "en_attente" },
-      { $set: { status: "approuvee", processedBy: adminId, processedAt: new Date() } }, { new: true }
+      { $set: { status: "approuvee", processedBy: adminId, processedAt: new Date() } }, { returnDocument: "after" }
     );
     if (withdrawal) return { withdrawal, alreadyApproved: false };
     const existing = await this.getById(withdrawalId);

@@ -1,3 +1,4 @@
+import { cabupayAuthHeaders, cabupayBaseUrl } from "../../utils/cabupayAuth";
 // services/cabupayBalanceService.ts
 import axios from 'axios';
 
@@ -13,8 +14,7 @@ export interface BalanceResponse {
 }
 
 export class CabupayBalanceService {
-  private baseUrl = process.env.CABUPAY_URL || 'https://cabupay-production.up.railway.app/v1';
-  private balancesUrl = `${this.baseUrl}/balances`;
+  private get balancesUrl() { return `${cabupayBaseUrl()}/balances`; }
 
   /**
    * 1. Récupérer tous les soldes de wallets
@@ -24,6 +24,8 @@ export class CabupayBalanceService {
       console.log('[CabupayBalanceService] Récupération de tous les soldes...');
 
       const response = await axios.get(this.balancesUrl, {
+        headers: cabupayAuthHeaders(),
+        maxRedirects: 0,
         timeout: 10000,
       });
 
@@ -31,14 +33,14 @@ export class CabupayBalanceService {
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayBalanceService] Rejet par le serveur:', error.response.data);
+        console.error('[CabupayBalanceService] Rejet par le serveur:', error.response.status);
         throw new Error(error.response.data?.error || error.response.data?.message || 'Erreur lors de la récupération des soldes');
       } else if (error.request) {
         console.error('[CabupayBalanceService] Aucune réponse du serveur (Timeout)');
         throw new Error('Le service Cabupay est injoignable (Timeout réseau)');
       } else {
-        console.error('[CabupayBalanceService] Erreur de configuration:', error.message);
-        throw new Error(error.message);
+        console.error('[CabupayBalanceService] Erreur de configuration:', 'Error');
+        throw new Error('Error');
       }
     }
   }
@@ -48,16 +50,18 @@ export class CabupayBalanceService {
    */
   public async getBalancesByCountry(country: string): Promise<BalanceResponse> {
     try {
-      console.log(`[CabupayBalanceService] Récupération des soldes pour: ${country}`);
+      console.log("[CabupayBalanceService] Consultation des soldes.");
 
       const response = await axios.get(`${this.balancesUrl}/${country}`, {
+        headers: cabupayAuthHeaders(),
+        maxRedirects: 0,
         timeout: 5000,
       });
 
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayBalanceService] Erreur lors de la récupération:', error.response.data);
+        console.error('[CabupayBalanceService] Erreur lors de la récupération:', error.response.status);
         throw new Error(error.response.data?.error || 'Soldes introuvables pour ce pays');
       }
       throw new Error(`[CabupayBalanceService] Échec de la récupération: ${error.message}`);
@@ -69,16 +73,18 @@ export class CabupayBalanceService {
    */
   public async getBalanceByCurrency(country: string, currency: string): Promise<WalletBalance | null> {
     try {
-      console.log(`[CabupayBalanceService] Récupération du solde ${currency} pour ${country}`);
+      console.log("[CabupayBalanceService] Consultation des soldes.");
 
       const response = await axios.get(`${this.balancesUrl}/${country}/${currency}`, {
+        headers: cabupayAuthHeaders(),
+        maxRedirects: 0,
         timeout: 5000,
       });
 
       return response.data?.data || null;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayBalanceService] Erreur lors de la récupération:', error.response.data);
+        console.error('[CabupayBalanceService] Erreur lors de la récupération:', error.response.status);
         throw new Error(error.response.data?.error || 'Solde introuvable');
       }
       throw new Error(`[CabupayBalanceService] Échec de la récupération: ${error.message}`);

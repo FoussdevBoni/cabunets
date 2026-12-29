@@ -10,7 +10,7 @@ export type CommissionStatus =
   | "rejetee"
   | "annulee";
 
-export interface ICommission extends Document {
+export interface ICommission {
   _id: mongoose.Types.ObjectId;
 
   affiliateId: mongoose.Types.ObjectId;

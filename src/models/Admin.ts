@@ -1,6 +1,6 @@
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface IAdmin extends Document {
+export interface IAdmin {
     _id: mongoose.Types.ObjectId;
     managedUserId?: mongoose.Types.ObjectId;
     createdAt: Date;

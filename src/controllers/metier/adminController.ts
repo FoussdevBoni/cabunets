@@ -31,7 +31,7 @@ export const manageUser = async (req: Request, res: Response) => {
 
         return res.status(result.success ? 200 : 400).json(result);
     } catch (err) {
-        console.error("adminController.manageUser error:", err);
+        console.error("adminController.manageUser error:", "Error");
         return res.status(500).json({ message: "Erreur serveur." });
     }
 };
@@ -51,7 +51,7 @@ export const stopManaging = async (req: Request, res: Response) => {
         const result = await adminService.stopManaging(adminId);
         return res.status(result.success ? 200 : 400).json(result);
     } catch (err) {
-        console.error("adminController.stopManaging error:", err);
+        console.error("adminController.stopManaging error:", "Error");
         return res.status(500).json({ message: "Erreur serveur." });
     }
 };
@@ -72,7 +72,7 @@ export const getManagedUser = async (req: Request, res: Response) => {
 
         return res.status(200).json({ managed });
     } catch (err) {
-        console.error("adminController.getManagedUser error:", err);
+        console.error("adminController.getManagedUser error:", "Error");
         return res.status(500).json({ message: "Erreur serveur." });
     }
 };

@@ -36,6 +36,8 @@ class SmtpService {
       subject: options.subject,
       html: options.html,
       text: options.text,
+      disableFileAccess: true,
+      disableUrlAccess: true,
     });
   }
 }

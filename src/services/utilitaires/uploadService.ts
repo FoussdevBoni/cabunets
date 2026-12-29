@@ -1,11 +1,16 @@
 // services/uploadService.ts
 import { supabase } from "../../config/supabase";
 import { Readable } from "stream";
+import { randomUUID } from "crypto";
+import { validateFileContent } from "../../utils/uploadValidation";
+import { UploadNotStarted } from "./uploadBudget";
+import { publicUploadTarget } from "./uploadTargets";
 
 interface UploadOptions {
   bucket?: string;
   path?: string;
   file: Express.Multer.File;
+  uploadId?: string;
   onProgress?: (progress: { loaded: number; total: number; percent: number }) => void;
 }
 
@@ -20,23 +25,17 @@ class UploadService {
   private readonly DEFAULT_BUCKET = "uploads";
   private readonly MAX_FILE_SIZE = 10 * 1024 * 1024;
 
-  async upload({ bucket = this.DEFAULT_BUCKET, path = "general", file, onProgress }: UploadOptions): Promise<string> {
-    const cleanPath = this.sanitizePath(path);
-    const mimeType = file.mimetype || this.getMimeTypeFromExtension(file.originalname);
-    
-    if (!mimeType || !this.isAllowedType(mimeType)) {
-      throw new Error(`Type non autorisé: ${mimeType || "inconnu"}`);
-    }
+  async upload({ bucket = this.DEFAULT_BUCKET, path = "general", file, onProgress, uploadId = randomUUID() }: UploadOptions): Promise<string> {
+    const mimeType = validateFileContent(file.buffer, file.originalname, file.mimetype);
+    if (!mimeType) throw new Error("Le type ou le contenu du fichier n'est pas autorisé.");
 
     if (file.size > this.MAX_FILE_SIZE) {
       throw new Error(`Fichier trop volumineux: max ${this.MAX_FILE_SIZE / 1024 / 1024}MB`);
     }
 
-    await this.ensureBucket(bucket);
-
-    const extension = this.getExtension(file.originalname);
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(7)}.${extension}`;
-    const filePath = `${cleanPath}/${fileName}`;
+    try { await this.ensureBucket(bucket); } catch { throw new UploadNotStarted("Public storage unavailable"); }
+    if (!/^[a-f\d]{8}-[a-f\d]{4}-4[a-f\d]{3}-[89ab][a-f\d]{3}-[a-f\d]{12}$/i.test(uploadId)) throw new UploadNotStarted();
+    const filePath = publicUploadTarget(bucket, path, file.originalname, uploadId).path;
 
     // Upload avec progression
     const uploadPromise = supabase.storage
@@ -54,7 +53,10 @@ class UploadService {
 
     const { error } = await uploadPromise;
 
-    if (error) throw new Error(`Upload échoué: ${error.message}`);
+    if (error) {
+      console.error("[Supabase Storage] upload request failed", { errorType: error.name ?? "StorageError" });
+      throw new Error("Le stockage des fichiers est indisponible.");
+    }
 
     const { data } = supabase.storage.from(bucket).getPublicUrl(filePath);
     return data.publicUrl;
@@ -119,49 +121,16 @@ class UploadService {
 
   async delete(bucket: string, path: string): Promise<void> {
     const { error } = await supabase.storage.from(bucket).remove([path]);
-    if (error) console.error(`Erreur suppression: ${error.message}`);
-  }
-
-  private sanitizePath(path: string): string {
-    return path
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9/_-]/g, "_")
-      .replace(/_+/g, "_")
-      .replace(/^_|_$/g, "");
+    if (error) console.error("[Supabase Storage] delete request failed", { errorType: error.name ?? "StorageError" });
   }
 
   private async ensureBucket(bucketName: string): Promise<void> {
     const { data: buckets } = await supabase.storage.listBuckets();
     const exists = buckets?.some(b => b.name === bucketName);
     
-    if (!exists) {
-      await supabase.storage.createBucket(bucketName, { public: true });
-    }
+    if (!exists) throw new Error("Le stockage public est indisponible.");
   }
 
-  private getMimeTypeFromExtension(filename: string): string {
-    const ext = filename.split('.').pop()?.toLowerCase();
-    const mimeTypes: Record<string, string> = {
-      'jpg': 'image/jpeg',
-      'jpeg': 'image/jpeg',
-      'png': 'image/png',
-      'gif': 'image/gif',
-      'webp': 'image/webp',
-      'pdf': 'application/pdf'
-    };
-    return mimeTypes[ext || ''] || 'application/octet-stream';
-  }
-
-  private getExtension(filename: string): string {
-    return filename.split('.').pop() || 'bin';
-  }
-
-  private isAllowedType(mimeType: string): boolean {
-    const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
-    return allowed.includes(mimeType);
-  }
 }
 
 export const uploadService = new UploadService();

@@ -4,7 +4,7 @@ import mongoose, { Schema, Document } from "mongoose";
 export type ReferralType = "client" | "vendeur";
 export type ReferralSource = "lien" | "code_manuel" | "admin";
 
-export interface IReferral extends Document {
+export interface IReferral {
   _id: mongoose.Types.ObjectId;
 
   affiliateId: mongoose.Types.ObjectId;   // Le parrain (User affilié)

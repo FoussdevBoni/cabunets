@@ -1,6 +1,8 @@
 // controllers/WalletController.ts
 import { Request, Response } from "express";
 import { WalletService } from "../../services/metier/walletService";
+import { Setting } from "../../models/Setting";
+import { withdrawalQuote } from "../../services/metier/withdrawalAccounting";
 import { CurrencyService } from "../../services/metier/currencyService";
 import { cabupayBalanceService } from "../../services/providers/cabupayBalanceService";
 
@@ -24,7 +26,7 @@ export const getWallet = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -38,7 +40,14 @@ export const checkRetrait = async (req: Request, res: Response) => {
     const { vendeurId } = req.params;
     const { amount, currency } = req.body;
 
-    if (!amount || amount <= 0) {
+    const setting = await Setting.getDefault();
+    const quote = withdrawalQuote(setting, String(currency || "CDF").toUpperCase());
+    const wallet = await walletService.getWalletDisponible(vendeurId);
+    if (wallet.legacyWithdrawalReviewRequired)
+      return res.status(409).json({ success: false, message: "Un retrait historique doit être rapproché avant un nouveau retrait." });
+    const maxRetirable = Math.floor((wallet.totalInBase.wallet * quote.rate + 1e-8) * 100) / 100;
+    if (amount === 0) return res.json({ success: true, data: { ...quote, maxRetirable } });
+    if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {
       return res.status(400).json({
         success: false,
         message: "Le montant est requis et doit être supérieur à 0"
@@ -53,12 +62,12 @@ export const checkRetrait = async (req: Request, res: Response) => {
 
     return res.status(200).json({
       success: true,
-      data: result
+      data: { ...result, ...quote, maxRetirable }
     });
   } catch (error: any) {
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: error.message
+      message: error.isOperational ? error.message : "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -82,7 +91,7 @@ export const getExchangeRates = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -122,7 +131,7 @@ export const updateExchangeRate = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -160,7 +169,7 @@ export const updateDefaultDisplayCurrency = async (req: Request, res: Response) 
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -180,7 +189,7 @@ export const getAllWallets = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -200,7 +209,7 @@ export const getCabunetWallet = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -220,7 +229,7 @@ export const getPawaPayBalances = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -249,7 +258,7 @@ export const getPawaPayBalancesByCountry = async (req: Request, res: Response) =
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -285,7 +294,7 @@ export const getPawaPayBalanceByCurrency = async (req: Request, res: Response) =
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };

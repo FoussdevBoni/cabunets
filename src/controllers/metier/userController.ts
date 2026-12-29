@@ -37,7 +37,8 @@ export const createUser = async (req: Request, res: Response) => {
     const user = await register(req, res);
     res.status(201).json(user);
   } catch (err) {
-    res.status(500).json({ error: "Erreur lors de la création du user", details: err });
+    console.error("Erreur createUser:", err instanceof Error ? err.name : "Error");
+    res.status(500).json({ error: "Erreur lors de la création du user", details: "Une erreur interne est survenue." });
   }
 };
 
@@ -53,7 +54,7 @@ export const getUsers = async (req: Request, res: Response): Promise<Response> =
     const result = await userService.getUsers({ ...filters, page, limit });
     return res.json(result);
   } catch (err) {
-    console.error("getUsers error:", err);
+    console.error("getUsers error:", err instanceof Error ? err.name : "Error");
     return res.status(500).json({ error: "Erreur lors de la récupération des users" });
   }
 };
@@ -67,7 +68,7 @@ export const getUsersStats = async (req: Request, res: Response): Promise<Respon
     const stats = await userService.getUserStats(filters);
     return res.json(stats);
   } catch (err) {
-    console.error("getUsersStats error:", err);
+    console.error("getUsersStats error:", err instanceof Error ? err.name : "Error");
     return res.status(500).json({ error: "Erreur lors du calcul des statistiques" });
   }
 };
@@ -81,7 +82,7 @@ export const getUserById = async (req: Request, res: Response): Promise<Response
     return res.status(200).json(user);
   } catch (err: any) {
     if (err.statusCode === 404) return res.status(404).json({ message: err.message });
-    console.error(err);
+    console.error("getUserById error:", err instanceof Error ? err.name : "Error");
     return res.status(500).json({ message: "Erreur serveur" });
   }
 };
@@ -98,7 +99,7 @@ export const updateUser = async (req: Request, res: Response): Promise<Response>
     });
   } catch (err: any) {
     if (err.statusCode === 404) return res.status(404).json({ message: err.message });
-    console.error("Erreur update user :", err);
+    console.error("Erreur update user :", err instanceof Error ? err.name : "Error");
     return res.status(500).json({ message: "Erreur serveur" });
   }
 };
@@ -129,8 +130,8 @@ export const getProfile = async (req: Request, res: Response): Promise<Response>
     return res.status(200).json(result);
   } catch (err: any) {
     if (err.statusCode === 404) return res.status(404).json({ message: err.message });
-    console.error(err);
-    return res.status(500).json({ message: "Erreur serveur", error: err });
+    console.error("getProfile error:", err instanceof Error ? err.name : "Error");
+    return res.status(500).json({ message: "Erreur serveur", error: "Une erreur interne est survenue." });
   }
 };
 
@@ -147,10 +148,10 @@ export const verifyUser = async (req: Request, res: Response): Promise<Response>
   } catch (err: any) {
     if (err.statusCode === 404) return res.status(404).json({ message: err.message });
     if (err.statusCode === 400) return res.status(400).json({ message: err.message });
-    console.error("Erreur lors de la vérification de l'utilisateur :", err);
+    console.error("Erreur lors de la vérification de l'utilisateur :", err instanceof Error ? err.name : "Error");
     return res.status(500).json({
       message: "Erreur serveur lors de la vérification de l'utilisateur",
-      error: err,
+      error: "Une erreur interne est survenue.",
     });
   }
 };
@@ -176,10 +177,10 @@ export const toggleUserStatus = async (req: Request, res: Response): Promise<Res
   } catch (err: any) {
     if (err.statusCode === 404) return res.status(404).json({ message: err.message });
     if (err.statusCode === 400) return res.status(400).json({ message: err.message });
-    console.error("Erreur lors de l'activation/désactivation du compte :", err);
+    console.error("Erreur lors de l'activation/désactivation du compte :", err instanceof Error ? err.name : "Error");
     return res.status(500).json({
       message: "Erreur serveur lors de l'activation/désactivation du compte",
-      error: err,
+      error: "Une erreur interne est survenue.",
     });
   }
 };

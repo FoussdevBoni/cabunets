@@ -1,7 +1,7 @@
 // models/Vendeur.ts
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface IVendeur extends Document {
+export interface IVendeur {
   _id: mongoose.Types.ObjectId;
 
   isApproved: boolean;
@@ -64,11 +64,8 @@ const VendeurSchema = new Schema<IVendeur>(
     codeAffiliation: {
       type: String,
       required: false,
-      unique: true,
-      sparse: true, // autorise plusieurs documents sans code
       uppercase: true,
       trim: true,
-      index: true,
       validate: {
         validator: function (v: string) {
           if (!v) return true; // optionnel

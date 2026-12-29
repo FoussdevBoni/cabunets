@@ -1,6 +1,7 @@
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface IOffre extends Document {
+export interface IOffre {
+  _id: mongoose.Types.ObjectId;
   vendeurId: mongoose.Types.ObjectId;
   vendeurName: string
   network: "Airtel" | "Vodacom" | "Africell" | "Orange";

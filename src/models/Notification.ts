@@ -1,7 +1,8 @@
 // models/Notification.ts
 import mongoose, { Schema, Document } from "mongoose";
 
-export interface INotification extends Document {
+export interface INotification {
+  _id: mongoose.Types.ObjectId;
     title: string;
     receivers?: string[];
     type: "general" | "private" | "whatsapp";
@@ -10,6 +11,7 @@ export interface INotification extends Document {
     readBy: string[];
     whatsappSent: boolean;
     whatsappSentAt?: Date;
+    whatsappResendAttemptedAt?: Date;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -47,6 +49,9 @@ const NotificationSchema = new Schema<INotification>(
             default: false,
         },
         whatsappSentAt: {
+            type: Date,
+        },
+        whatsappResendAttemptedAt: {
             type: Date,
         },
     },

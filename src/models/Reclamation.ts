@@ -6,7 +6,8 @@ export interface LinkedEntity {
   id: string;
 }
 
-export interface IReclamation extends Document {
+export interface IReclamation {
+  _id: mongoose.Types.ObjectId;
   userId: string;
   user: mongoose.Types.ObjectId;
   reference?: string;

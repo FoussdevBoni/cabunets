@@ -382,8 +382,8 @@ class StatsService {
         last30Days: signup30History,
       },
       topUsers: {
-        vendeurs: topVendeurs as TopUser[],
-        clients: topClients as TopUser[],
+        vendeurs: topVendeurs as unknown as TopUser[],
+        clients: topClients as unknown as TopUser[],
       },
     };
   }

@@ -3,6 +3,13 @@ import { jwtSecret } from "../../utils/authSecrets";
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import { authService } from "../../services/metier/authService";
+import { isAppError } from "../../utils/errors";
+
+function sendAuthError(res: Response, err: any) {
+  const status = isAppError(err) && err.isOperational ? err.statusCode : 500;
+  const message = status < 500 && isAppError(err) ? err.message : "Erreur serveur";
+  return res.status(status).json({ message });
+}
 
 
 // ================= TOKEN =================
@@ -29,9 +36,7 @@ export const login = async (req: Request, res: Response) => {
       token,
     });
   } catch (err: any) {
-    return res
-      .status(err.statusCode ?? 500)
-      .json({ message: err.message ?? "Erreur serveur" });
+    return sendAuthError(res, err);
   }
 };
 
@@ -67,9 +72,7 @@ export const register = async (req: Request, res: Response) => {
       token,
     });
   } catch (err: any) {
-    return res
-      .status(err.statusCode ?? 500)
-      .json({ message: err.message ?? "Erreur serveur" });
+    return sendAuthError(res, err);
   }
 };
 
@@ -94,9 +97,7 @@ export const confirmUser = async (req: Request, res: Response) => {
       token,
     });
   } catch (err: any) {
-    return res
-      .status(err.statusCode ?? 500)
-      .json({ message: err.message ?? "Erreur serveur" });
+    return sendAuthError(res, err);
   }
 };
 
@@ -111,9 +112,7 @@ export const requestPasswordReset = async (req: Request, res: Response) => {
       .status(200)
       .json({ message: "Si cet email existe, un code a été envoyé." });
   } catch (err: any) {
-    return res
-      .status(err.statusCode ?? 500)
-      .json({ message: err.message ?? "Erreur serveur" });
+    return sendAuthError(res, err);
   }
 };
 
@@ -127,9 +126,7 @@ export const resetPasswordWithOtp = async (req: Request, res: Response) => {
       .status(200)
       .json({ message: "Mot de passe réinitialisé avec succès." });
   } catch (err: any) {
-    return res
-      .status(err.statusCode ?? 500)
-      .json({ message: err.message ?? "Erreur serveur" });
+    return sendAuthError(res, err);
   }
 };
 
@@ -147,9 +144,7 @@ export const getUserProfile = async (req: Request, res: Response) => {
       impersonatedBy: req.user?.impersonatedBy ?? null,
     });
   } catch (err: any) {
-    return res
-      .status(err.statusCode ?? 500)
-      .json({ message: err.message ?? "Erreur serveur" });
+    return sendAuthError(res, err);
   }
 };
 
@@ -184,8 +179,6 @@ export const updateUser = async (req: Request, res: Response) => {
       data: result,
     });
   } catch (err: any) {
-    return res
-      .status(err.statusCode ?? 500)
-      .json({ message: err.message ?? "Erreur serveur" });
+    return sendAuthError(res, err);
   }
 };

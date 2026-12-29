@@ -180,7 +180,7 @@ test("legacy accounts without isActive or a commerce profile can load their iden
   const User = (await import("../src/models/User")).default;
   const { authMiddleware } = await import("../src/middlewares/authMiddleware");
   const { profileService } = await import("../src/services/metier/profileService");
-  t.mock.method(jwt, "verify", () => ({ id: "legacy-client", role: "client" }) as any);
+  t.mock.method(jwt, "verify", () => ({ id: "507f1f77bcf86cd799439011", role: "client", exp: 4102444800 }) as any);
   t.mock.method(User, "findById", () => ({
     select: () => ({ lean: async () => ({ role: "client", username: "Client" }) })
   }) as any);
@@ -188,25 +188,26 @@ test("legacy accounts without isActive or a commerce profile can load their iden
   const req: any = { headers: { authorization: "Bearer test-token" }, baseUrl: "/api/auth", path: "/me" };
   let next = false;
   await authMiddleware(req, {
+    setHeader: () => {},
     status: () => { throw new Error("Identity should be accepted"); }
   } as any, () => { next = true; });
   assert.equal(next, true);
-  assert.equal(req.user.userId, "legacy-client");
+  assert.equal(req.user.userId, "507f1f77bcf86cd799439011");
   next = false;
   req.baseUrl = "/api/affiliates";
-  await authMiddleware(req, {} as any, () => { next = true; });
+  await authMiddleware(req, { setHeader: () => {} } as any, () => { next = true; });
   assert.equal(next, true, "affiliation must not require a commerce profile either");
 });
 test("an explicitly deactivated account remains rejected when loading its identity", async t => {
   const jwt = (await import("jsonwebtoken")).default;
   const User = (await import("../src/models/User")).default;
   const { authMiddleware } = await import("../src/middlewares/authMiddleware");
-  t.mock.method(jwt, "verify", () => ({ id: "disabled", role: "client" }) as any);
+  t.mock.method(jwt, "verify", () => ({ id: "507f1f77bcf86cd799439012", role: "client", exp: 4102444800 }) as any);
   t.mock.method(User, "findById", () => ({
     select: () => ({ lean: async () => ({ role: "client", isActive: false }) })
   }) as any);
   let status = 0, next = false;
-  const res: any = { status(value: number) { status = value; return this; }, json() { return this; } };
+  const res: any = { setHeader() {}, status(value: number) { status = value; return this; }, json() { return this; } };
   await authMiddleware({
     headers: { authorization: "Bearer test-token" }, baseUrl: "/api/auth", path: "/me"
   } as any, res, () => { next = true; });

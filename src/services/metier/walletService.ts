@@ -1,13 +1,21 @@
 // services/WalletService.ts
 import mongoose from "mongoose";
+import { ClientSession } from "mongoose";
 import { Order } from "../../models/Order";
 import Retrait from "../../models/Retrait";
 import { Setting } from "../../models/Setting";
 import { CurrencyService } from "./currencyService";
 import User from "../../models/User";
 import { Vendeur } from "../../models/Vendeur";
+import { FinancialOpening } from "../../models/FinancialOpening";
+import { withdrawalBase, reviewedWithdrawalBase } from "./withdrawalAccounting";
+import { FinancialRefund, reservedRefundStates } from "../../models/FinancialRefund";
+import { RefundAdjustment } from "../../models/RefundAdjustment";
+import { historicalEffects, historicalReviewEnabled, unreviewedIncome } from "./historicalEffects";
 
 export interface IWalletInfo {
+  historical?: { signedBalance: number; adjustment: number; blocked: boolean; unreviewed: boolean; currency: string };
+  legacyWithdrawalReviewRequired: boolean;
   vendeurId: string;
   vendeur?: {
     id: string;
@@ -35,6 +43,12 @@ export interface IWalletInfo {
     count: number;
   }[];
 
+  reservedRetraits: {
+    currency: string;
+    total: number;
+    count: number;
+  }[];
+
   // Résumé en devise de base
   totalInBase: {
     currency: string;
@@ -42,6 +56,8 @@ export interface IWalletInfo {
     commission: number;
     net: number;
     retraits: number;
+    reservedRetraits: number;
+    reservedRefunds?: number;
     wallet: number;
   };
 
@@ -52,6 +68,8 @@ export interface IWalletInfo {
     commission: number;
     net: number;
     retraits: number;
+    reservedRetraits: number;
+    reservedRefunds?: number;
     wallet: number;
   };
 }
@@ -66,7 +84,12 @@ export class WalletService {
   /**
    * Récupère le setting
    */
-  async getSetting() {
+  async getSetting(session?: ClientSession) {
+    if (session) {
+      const setting = await Setting.findOne().sort({ _id: 1 }).session(session);
+      if (!setting) throw new Error("Configuration financière absente.");
+      return setting;
+    }
     return await Setting.getDefault();
   }
 
@@ -81,11 +104,10 @@ export class WalletService {
   /**
    * Récupère les informations d'un vendeur
    */
-  async getVendeurInfos(vendeurId: string): Promise<any> {
-    const [user, vendeur] = await Promise.all([
-      User.findById(vendeurId).select("_id username email avatar role isVerified").lean(),
-      Vendeur.findById(vendeurId).select("_id whatsappNumber advantage photoUrls paymentAmount availability openingTime closingTime isOnline networks").lean()
-    ]);
+  async getVendeurInfos(vendeurId: string, session?: ClientSession): Promise<any> {
+    const userQuery = () => User.findById(vendeurId).select("_id username email avatar role isVerified").session(session || null).lean();
+    const sellerQuery = () => Vendeur.findById(vendeurId).select("_id whatsappNumber advantage photoUrls paymentAmount availability openingTime closingTime isOnline networks").session(session || null).lean();
+    const [user, vendeur] = session ? [await userQuery(), await sellerQuery()] : await Promise.all([userQuery(), sellerQuery()]);
 
     return {
       id: vendeurId,
@@ -147,7 +169,7 @@ export class WalletService {
    * Calcule le total des retraits PAR DEVISE
    * Fallback CDF si currency absent/vide
    */
-  async getTotalRetraits(vendeurId: string): Promise<{
+  async getTotalRetraits(vendeurId: string, session?: ClientSession): Promise<{
     total: number;
     count: number;
     details: { currency: string; total: number; count: number }[];
@@ -183,7 +205,7 @@ export class WalletService {
           count: { $sum: 1 }
         }
       }
-    ]);
+    ]).session(session || null);
 
     const details = result.map((g: any) => ({
       currency: g._id || "CDF",
@@ -197,82 +219,142 @@ export class WalletService {
     return { total, count, details };
   }
 
+  private async getReservedRetraits(query: Record<string, any>, session?: ClientSession) {
+    return Retrait.find({
+      ...query,
+      $or: [
+        { status: "ACCEPTED" },
+        { status: "PENDING", payoutInitiationState: { $in: ["starting", "unknown", "accepted"] } },
+        { status: "PENDING", payoutId: { $exists: true, $nin: [null, ""] } },
+        { status: "PENDING", financialSnapshot: null },
+      ],
+    }).select("status payoutId payoutInitiationState amount currency type vendeurId financialSnapshot financialFeeSnapshot").session(session || null).lean();
+  }
+
   /**
    * Calcule le wallet disponible (multi-devises)
    */
-  async getWalletDisponible(vendeurId: string): Promise<IWalletInfo> {
-    const [setting, caInfo, retraitsInfo, vendeurInfos] = await Promise.all([
-      this.getSetting(),
-      this.getChiffreAffaireParDevise(vendeurId),
-      this.getTotalRetraits(vendeurId),
-      this.getVendeurInfos(vendeurId)
-    ]);
+  async getWalletDisponible(vendeurId: string, excludeRetraitId?: string, session?: ClientSession): Promise<IWalletInfo> {
+    const retraitQuery: Record<string, any> = { vendeurId: new mongoose.Types.ObjectId(vendeurId), type: { $ne: "cabunet" } };
+    if (excludeRetraitId && mongoose.Types.ObjectId.isValid(excludeRetraitId)) {
+      retraitQuery._id = { $ne: new mongoose.Types.ObjectId(excludeRetraitId) };
+    }
+    const reads = [
+      () => this.getSetting(session),
+      () => this.getTotalRetraits(vendeurId, session),
+      () => this.getReservedRetraits(retraitQuery, session),
+      () => this.getVendeurInfos(vendeurId, session),
+      () => FinancialOpening.find({ vendeurId }).session(session || null).lean()
+    ] as const;
+    // MongoDB ne supporte pas les opérations parallèles dans une transaction.
+    const [setting, retraitsInfo, reservedRetraits, vendeurInfos, openings] = session
+      ? [await reads[0](), await reads[1](), await reads[2](), await reads[3](), await reads[4]()] as const
+      : await Promise.all([reads[0](), reads[1](), reads[2](), reads[3](), reads[4]()] as const);
+    const openingByOrder = new Map(openings.map(line => [String(line.orderId), line]));
 
-    const commissionRate = setting.commissionRate / 100;
     const baseCurrency = setting.baseCurrency;
     const displayCurrency = setting.defaultDisplayCurrency;
-
-    // 1. Calculer pour chaque devise
-    const details = await Promise.all(
-      caInfo.details.map(async (item) => {
-        const ca = item.total;
-        const commission = ca * commissionRate;
-        const net = ca - commission;
-
-        return {
-          currency: item.currency,
-          ca,
-          commission,
-          net
-        };
-      })
-    );
-
-    // 2. Total en devise de base
+    const orders = await Order.find({ vendeurId, status: { $in: ["COMPLETED", "DELIVERED"] } })
+      .select("_id price currency commercialSnapshot settlementSnapshot financialFeeSnapshot").session(session || null).lean();
+    const grouped = new Map<string, { currency: string; ca: number; commission: number; net: number }>();
     let totalCaInBase = 0;
     let totalCommissionInBase = 0;
     let totalNetInBase = 0;
-
-    for (const detail of details) {
-      const caInBase = await this.currencyService.toBase(detail.ca, detail.currency);
-      const commissionInBase = await this.currencyService.toBase(detail.commission, detail.currency);
-      const netInBase = await this.currencyService.toBase(detail.net, detail.currency);
-
-      totalCaInBase += caInBase;
-      totalCommissionInBase += commissionInBase;
-      totalNetInBase += netInBase;
+    for (const order of orders) {
+      const currency = order.currency || "CDF";
+      const opening = openingByOrder.get(String(order._id));
+      // Legacy orders retain their existing calculation until an approved transition.
+      const commercial = order.commercialSnapshot;
+      const commission = opening?.commission ?? commercial?.commission ?? order.price * setting.commissionRate / 100;
+      const net = opening?.sellerNet ?? (order.financialFeeSnapshot ? Number(order.financialFeeSnapshot.sellerNet) :
+        commercial?.sellerNet ?? order.price - commission);
+      const detail = grouped.get(currency) || { currency, ca: 0, commission: 0, net: 0 };
+      detail.ca += order.price;
+      detail.commission += commission;
+      detail.net += net;
+      grouped.set(currency, detail);
+      const settlement = opening || order.settlementSnapshot;
+      if (settlement && settlement.baseCurrency !== baseCurrency)
+        throw new Error("Incompatible settlement base currency.");
+      totalCaInBase += settlement?.baseAmount ?? setting.convertToBase(order.price, currency);
+      totalCommissionInBase += settlement?.baseCommission ?? setting.convertToBase(commission, currency);
+      totalNetInBase += settlement?.baseSellerNet ?? setting.convertToBase(net, currency);
     }
+    const details = [...grouped.values()];
 
-    // ✅ Retraits : convertir CHAQUE devise séparément vers la base
     let retraitsInBase = 0;
-    for (const r of retraitsInfo.details) {
-      const amountInBase = await this.currencyService.toBase(r.total, r.currency);
-      retraitsInBase += amountInBase;
+    const completed = await Retrait.find({ type: { $ne: "cabunet" }, vendeurId, status: "COMPLETED" }).session(session || null).lean();
+    let legacyWithdrawalReviewRequired = false;
+    for (const r of completed) {
+      const reviewed = await reviewedWithdrawalBase(r, setting, session);
+      if (reviewed === null) legacyWithdrawalReviewRequired = true;
+      retraitsInBase += reviewed ?? withdrawalBase(r, setting);
     }
 
-    const walletInBase = Math.max(totalNetInBase - retraitsInBase, 0);
+    let reservedRetraitsInBase = 0;
+    const reservedByCurrency = new Map<string, { total: number; count: number }>();
+    for (const retrait of reservedRetraits) {
+      const currency = retrait.currency || "CDF";
+      const amount = Number(retrait.amount) || 0;
+      const reviewed = await reviewedWithdrawalBase(retrait, setting, session);
+      if (reviewed === null) legacyWithdrawalReviewRequired = true;
+      reservedRetraitsInBase += reviewed ?? withdrawalBase(retrait as any, setting);
+      const previous = reservedByCurrency.get(currency) || { total: 0, count: 0 };
+      reservedByCurrency.set(currency, { total: previous.total + amount, count: previous.count + 1 });
+    }
+    const reservedRetraitsDetails = [...reservedByCurrency].map(([currency, value]) => ({
+      currency, total: value.total, count: value.count,
+    }));
+
+    const refundReserves: any[] = await FinancialRefund.find({ sellerId: vendeurId,
+      state: { $in: reservedRefundStates } }).session(session || null).lean();
+    const reservedRefunds = refundReserves.reduce((sum, r) => {
+      if (r.baseCurrency !== baseCurrency) throw new Error("Devise de remboursement incompatible.");
+      return sum + (r.allocation?.sellerReserve ?? r.sellerBase);
+    }, 0);
+    const adjustments: any[] = await RefundAdjustment.find({ sellerId: vendeurId }).session(session || null).lean();
+    let adjustmentCredit = 0, adjustmentDebit = 0, pendingDebt = 0;
+    for (const a of adjustments) {
+      if (a.currency !== baseCurrency || a.feeConflict) throw new Error("Ajustement financier à vérifier.");
+      adjustmentCredit += a.sellerCredit;
+      adjustmentDebit += (a.sellerDebit || 0) + a.recovered + (a.pendingSellerFee || 0);
+      pendingDebt += Math.max(0, a.debtInitial - a.recovered);
+    }
+    const historical = await historicalEffects("vendeur:" + vendeurId, baseCurrency, session);
+    const signedBalance = Math.round((totalNetInBase - retraitsInBase - reservedRetraitsInBase - reservedRefunds +
+      adjustmentCredit - adjustmentDebit - pendingDebt + historical.delta) * 100) / 100;
+    const unreviewed = historicalReviewEnabled() && unreviewedIncome(orders, openingByOrder);
+    const walletInBase = historical.blocked || unreviewed || (historicalReviewEnabled() && legacyWithdrawalReviewRequired)
+      ? 0 : Math.max(signedBalance, 0);
 
     // 3. Convertir en devise d'affichage
-    const totalCaInDisplay = await this.currencyService.fromBase(totalCaInBase, displayCurrency);
-    const totalCommissionInDisplay = await this.currencyService.fromBase(totalCommissionInBase, displayCurrency);
-    const totalNetInDisplay = await this.currencyService.fromBase(totalNetInBase, displayCurrency);
-    const retraitsInDisplay = await this.currencyService.fromBase(retraitsInBase, displayCurrency);
-    const walletInDisplay = await this.currencyService.fromBase(walletInBase, displayCurrency);
+    const totalCaInDisplay = setting.convertFromBase(totalCaInBase, displayCurrency);
+    const totalCommissionInDisplay = setting.convertFromBase(totalCommissionInBase, displayCurrency);
+    const totalNetInDisplay = setting.convertFromBase(totalNetInBase, displayCurrency);
+    const retraitsInDisplay = setting.convertFromBase(retraitsInBase, displayCurrency);
+    const reservedRetraitsInDisplay = setting.convertFromBase(reservedRetraitsInBase, displayCurrency);
+    const walletInDisplay = setting.convertFromBase(walletInBase, displayCurrency);
 
     return {
+      historical: { signedBalance, adjustment: historical.delta, blocked: historical.blocked || unreviewed ||
+        (historicalReviewEnabled() && legacyWithdrawalReviewRequired), unreviewed, currency: baseCurrency },
       vendeurId,
+      legacyWithdrawalReviewRequired,
       vendeur: vendeurInfos,
       commissionRate: setting.commissionRate,
-      ordersCount: caInfo.count,
+      ordersCount: orders.length,
       retraitsCount: retraitsInfo.count,
       details,
       retraitsDetails: retraitsInfo.details,
+      reservedRetraits: reservedRetraitsDetails,
       totalInBase: {
         currency: baseCurrency,
         ca: Math.round(totalCaInBase * 100) / 100,
         commission: Math.round(totalCommissionInBase * 100) / 100,
         net: Math.round(totalNetInBase * 100) / 100,
         retraits: Math.round(retraitsInBase * 100) / 100,
+        reservedRetraits: Math.round(reservedRetraitsInBase * 100) / 100,
+        reservedRefunds: Math.round(reservedRefunds * 100) / 100,
         wallet: Math.round(walletInBase * 100) / 100
       },
       totalInDisplay: {
@@ -281,6 +363,8 @@ export class WalletService {
         commission: Math.round(totalCommissionInDisplay),
         net: Math.round(totalNetInDisplay),
         retraits: Math.round(retraitsInDisplay),
+        reservedRetraits: Math.round(reservedRetraitsInDisplay),
+        reservedRefunds: setting.convertFromBase(reservedRefunds, displayCurrency),
         wallet: Math.round(walletInDisplay)
       }
     };
@@ -306,12 +390,12 @@ export class WalletService {
       this.getSetting()
     ]);
 
-    const montantInBase = await this.currencyService.toBase(montantDemande, currency);
+    const montantInBase = setting.convertToBase(montantDemande, currency);
     const minInBase = setting.minWithdrawalAmount || 0;
     const maxInBase = setting.maxWithdrawalAmount || Infinity;
 
     if (montantInBase < minInBase) {
-      const minInDisplay = await this.currencyService.fromBase(minInBase, currency);
+      const minInDisplay = setting.convertFromBase(minInBase, currency);
       return {
         peut: false,
         walletDisponible: walletInfo.totalInDisplay.wallet,
@@ -322,7 +406,7 @@ export class WalletService {
     }
 
     if (montantInBase > maxInBase) {
-      const maxInDisplay = await this.currencyService.fromBase(maxInBase, currency);
+      const maxInDisplay = setting.convertFromBase(maxInBase, currency);
       return {
         peut: false,
         walletDisponible: walletInfo.totalInDisplay.wallet,
@@ -375,15 +459,15 @@ export class WalletService {
   /**
    * Récupère les wallets de tous les vendeurs avec leurs informations
    */
-  async getAllWallets(): Promise<IWalletInfo[]> {
+  async getAllWallets(session?: ClientSession): Promise<IWalletInfo[]> {
     // Récupérer TOUS les vendeurs de la collection Vendeur
-    const allVendeurs = await User.find({ role: "vendeur" }).select("_id").lean();
+    const allVendeurs = await User.find({ role: "vendeur" }).select("_id").session(session || null).lean();
 
     const wallets: IWalletInfo[] = [];
 
     for (const vendeur of allVendeurs) {
       const vendeurId = vendeur._id.toString();
-      const wallet = await this.getWalletDisponible(vendeurId);
+      const wallet = await this.getWalletDisponible(vendeurId, undefined, session);
       wallets.push(wallet);
     }
 
@@ -393,66 +477,78 @@ export class WalletService {
   /**
    * Récupère le wallet Cabunet (commission plateforme)
    */
-  async getCabunetWallet(): Promise<{
+  async getCabunetWallet(excludeRetraitId?: string, session?: ClientSession, suppliedWallets?: IWalletInfo[]): Promise<{
     generee: number;
     retiree: number;
+    reservee: number;
     disponible: number;
     currency: string;
+    historical: { signedBalance: number; adjustment: number; blocked: boolean; unreviewed: boolean; currency: string };
   }> {
-    const wallets = await this.getAllWallets();
-    const setting = await this.getSetting();
+    const wallets = suppliedWallets ?? await this.getAllWallets(session);
+    const setting = await this.getSetting(session);
 
     // Commission générée = somme des commissions calculées par vendeur
     const generee = wallets.reduce(
-      (sum, w) => sum + w.totalInDisplay.commission,
+      (sum, w) => sum + w.totalInBase.commission,
       0
     );
-
-    // Retraits cabunet déjà effectués — ✅ fallback CDF
-    const retraitsResult = await Retrait.aggregate([
-      {
-        $match: {
-          type: "cabunet",
-          status: "COMPLETED",
-        },
-      },
-      {
-        $addFields: {
-          currencySafe: {
-            $cond: [
-              { $or: [{ $eq: ["$currency", null] }, { $eq: ["$currency", ""] }] },
-              "CDF",
-              "$currency",
-            ],
-          },
-        },
-      },
-      {
-        $group: {
-          _id: "$currencySafe",
-          total: { $sum: "$amount" },
-        },
-      },
-    ]);
 
     // ✅ Convertir chaque devise vers la devise d'affichage
     const displayCurrency = setting.defaultDisplayCurrency || "CDF";
     let retiree = 0;
-    for (const r of retraitsResult) {
-      const amountInDisplay = await this.currencyService.fromBase(
-        await this.currencyService.toBase(r.total, r._id || "CDF"),
-        displayCurrency
-      );
-      retiree += amountInDisplay;
+    let legacyPlatformWithdrawal = false;
+    const completed = await Retrait.find({ type: "cabunet", status: "COMPLETED" }).session(session || null).lean();
+    for (const r of completed) {
+      const reviewed = await reviewedWithdrawalBase(r, setting, session);
+      if (reviewed === null) legacyPlatformWithdrawal = true;
+      retiree += reviewed ?? withdrawalBase(r, setting);
     }
 
-    const disponible = Math.max(generee - retiree, 0);
+    const reservationQuery: Record<string, any> = { type: "cabunet" };
+    if (excludeRetraitId && mongoose.Types.ObjectId.isValid(excludeRetraitId)) {
+      reservationQuery._id = { $ne: new mongoose.Types.ObjectId(excludeRetraitId) };
+    }
+    const reservations = await this.getReservedRetraits(reservationQuery, session);
+    let reservee = 0;
+    for (const retrait of reservations) {
+      const reviewed = await reviewedWithdrawalBase(retrait, setting, session);
+      if (reviewed === null) legacyPlatformWithdrawal = true;
+      reservee += reviewed ?? withdrawalBase(retrait as any, setting);
+    }
+    const feeWithdrawals = await Retrait.find({ type: "vendeur", "financialFeeSnapshot.platformFeeBase": { $gt: 0 } })
+      .session(session || null).lean();
+    const { isReserved } = await import("./withdrawalAccounting");
+    for (const r of feeWithdrawals) {
+      if (r.status === "COMPLETED") retiree += r.financialFeeSnapshot!.platformFeeBase;
+      else if (isReserved(r)) reservee += r.financialFeeSnapshot!.platformFeeBase;
+    }
+
+    const refundReserves: any[] = await FinancialRefund.find({ state: { $in: reservedRefundStates } }).session(session || null).lean();
+    for (const r of refundReserves) {
+      if (r.baseCurrency !== setting.baseCurrency) throw new Error("Devise de remboursement incompatible.");
+      reservee += r.allocation?.platformReserve ?? r.platformBase;
+    }
+    const adjustments: any[] = await RefundAdjustment.find().session(session || null).lean();
+    for (const a of adjustments) {
+      if (a.currency !== setting.baseCurrency || a.feeConflict) throw new Error("Ajustement financier à vérifier.");
+      retiree += a.platformDebit - (a.platformCredit || 0);
+      reservee += a.pendingPlatformFee || 0;
+    }
+    const historical = await historicalEffects("cabunet", setting.baseCurrency, session);
+    const signedBalance = Math.round((generee - retiree - reservee + historical.delta) * 100) / 100;
+    const unreviewed = historicalReviewEnabled() && (legacyPlatformWithdrawal ||
+      wallets.some(w => w.historical?.unreviewed || w.legacyWithdrawalReviewRequired));
+    const disponible = historical.blocked || unreviewed ? 0 : Math.max(signedBalance, 0);
 
     return {
-      generee,
-      retiree,
-      disponible,
+      generee: setting.convertFromBase(generee, displayCurrency),
+      retiree: setting.convertFromBase(retiree, displayCurrency),
+      reservee: setting.convertFromBase(reservee, displayCurrency),
+      disponible: setting.convertFromBase(disponible, displayCurrency),
       currency: displayCurrency,
+      historical: { signedBalance, adjustment: historical.delta, blocked: historical.blocked || unreviewed,
+        unreviewed, currency: setting.baseCurrency },
     };
   }
 

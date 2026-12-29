@@ -1,4 +1,5 @@
-import { verifyGatewayHeader } from "../../utils/authSecrets";
+import { assertFinancialInitiationsEnabled } from "../../operations/infrastructure";
+import { cabupayAuthHeaders, cabupayBaseUrl, cabunetsCallbackUrl } from "../../utils/cabupayAuth";
 // services/cabupayPayoutService.ts
 import axios from 'axios';
 
@@ -55,26 +56,28 @@ export interface DirectPayout {
   providerTransactionId: string;
 };
 export class CabupayPayoutService {
-  private baseUrl = process.env.CABUPAY_URL || 'https://cabupay-production.up.railway.app/v1';
-  private payoutsUrl = `${this.baseUrl}/payouts`;
-  private callbackUrl = process.env.BASE_URL || 'https://cabunets-production.up.railway.app';
+  private get payoutsUrl() { return `${cabupayBaseUrl()}/payouts`; }
 
   /**
    * 2. Initier un retrait
    */
   public async initiatePayout(payload: CreatePayoutDTO): Promise<InitiatePayoutResponse> {
+    assertFinancialInitiationsEnabled();
+    const callbackUrl = cabunetsCallbackUrl("/api/retraits/cabupay-callback");
 
     try {
-      console.log('[CabupayPayoutService] Envoi de la demande d\'initiation...', payload.clientReference);
+      console.log('[CabupayPayoutService] Envoi de la demande d\'initiation...');
 
       const response = await axios.post(`${this.payoutsUrl}/initiate`, {
         ...payload,
-        callbackUrl: `${this.callbackUrl}/api/retraits/cabupay-callback`,
+        callbackUrl: callbackUrl,
 
       }, {
         headers: {
+          ...cabupayAuthHeaders(),
           'Content-Type': 'application/json',
         },
+        maxRedirects: 0,
         timeout: 10000,
       });
 
@@ -82,13 +85,13 @@ export class CabupayPayoutService {
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayPayoutService] Rejet par le serveur:', error.response.data);
+        console.error('[CabupayPayoutService] Rejet par le serveur:', error.response.status);
         throw new Error(error.response.data?.error || error.response.data?.message || 'Erreur lors de l\'initiation du retrait');
       } else if (error.request) {
         console.error('[CabupayPayoutService] Aucune réponse du serveur (Timeout)');
         throw new Error('Le service Cabupay est injoignable (Timeout réseau)');
       } else {
-        console.error('[CabupayPayoutService] Erreur de configuration:', error.message);
+        console.error('[CabupayPayoutService] Erreur de configuration:');
         throw new Error(error.message);
       }
     }
@@ -97,21 +100,18 @@ export class CabupayPayoutService {
   /**
    * 3. Récupérer l'état d'un retrait (par payoutId ou clientReference)
    */
-  public async getPayout(referenceOrId: string): Promise<any> {
+  public async getPayout(referenceOrId: string, refresh = false): Promise<any> {
     try {
-      console.log(`[CabupayPayoutService] Vérification du statut pour: ${referenceOrId}`);
-
-      const response = await axios.get(`${this.payoutsUrl}/${referenceOrId}`, {
+      const response = await axios.get(`${this.payoutsUrl}/${encodeURIComponent(referenceOrId)}`, {
+        headers: cabupayAuthHeaders(),
+        ...(refresh ? { params: { refresh: "true" } } : {}),
+        maxRedirects: 0,
         timeout: 5000,
       });
 
       return response.data;
-    } catch (error: any) {
-      if (error.response) {
-        console.error('[CabupayPayoutService] Erreur lors de la récupération:', error.response.data);
-        throw new Error(error.response.data?.error || 'Retrait introuvable');
-      }
-      throw new Error(`[CabupayPayoutService] Échec de la vérification du statut: ${error.message}`);
+    } catch {
+      throw new Error("Consultation du transfert indisponible.");
     }
   }
 
@@ -123,9 +123,11 @@ export class CabupayPayoutService {
     data: DirectPayout
   }> {
     try {
-      console.log(`[CabupayPayoutService] Récupération directe depuis PawaPay: ${payoutId}`);
+      console.log("[Cabupay] Événement fournisseur.");
 
       const response = await axios.get(`${this.payoutsUrl}/deposite/${payoutId}`, {
+        headers: cabupayAuthHeaders(),
+        maxRedirects: 0,
         timeout: 5000,
       });
 
@@ -135,7 +137,7 @@ export class CabupayPayoutService {
       };
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayPayoutService] Erreur lors de la récupération directe:', error.response.data);
+        console.error('[CabupayPayoutService] Erreur lors de la récupération directe:', error.response.status);
         throw new Error(error.response.data?.error || 'Retrait introuvable chez PawaPay');
       }
       throw new Error(`[CabupayPayoutService] Échec de la récupération directe: ${error.message}`);
@@ -147,16 +149,18 @@ export class CabupayPayoutService {
    */
   public async resendPayoutCallback(payoutId: string): Promise<any> {
     try {
-      console.log(`[CabupayPayoutService] Demande de renvoi de callback pour: ${payoutId}`);
+      console.log("[Cabupay] Événement fournisseur.");
 
       const response = await axios.post(
         `${this.payoutsUrl}/resend-callback`,
         { payoutId },
         {
           headers: {
+          ...cabupayAuthHeaders(),
             'Content-Type': 'application/json',
           },
-          timeout: 10000,
+          maxRedirects: 0,
+        timeout: 10000,
         }
       );
 
@@ -164,13 +168,13 @@ export class CabupayPayoutService {
       return response.data;
     } catch (error: any) {
       if (error.response) {
-        console.error('[CabupayPayoutService] Rejet lors du renvoi:', error.response.data);
+        console.error('[CabupayPayoutService] Rejet lors du renvoi:', error.response.status);
         throw new Error(error.response.data?.error || error.response.data?.message || 'Erreur lors du renvoi du callback');
       } else if (error.request) {
         console.error('[CabupayPayoutService] Aucune réponse du serveur (Timeout)');
         throw new Error('Le service Cabupay est injoignable (Timeout réseau)');
       } else {
-        console.error('[CabupayPayoutService] Erreur de configuration:', error.message);
+        console.error('[CabupayPayoutService] Erreur de configuration:');
         throw new Error(error.message);
       }
     }
@@ -183,9 +187,9 @@ export class CabupayPayoutService {
     payload: PayoutWebhookPayload,
     signatureHeader?: string
   ): PayoutWebhookPayload {
-    verifyGatewayHeader(signatureHeader);
+    // La signature est v�rifi�e par le middleware de la route.
 
-    console.log(`[CabupayPayoutService Webhook] Notification reçue pour Payout: ${payload.payoutId} | Statut: ${payload.status}`);
+    console.log("[Cabupay] Événement fournisseur.");
 
     return payload;
   }

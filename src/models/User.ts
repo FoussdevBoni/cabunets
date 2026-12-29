@@ -2,7 +2,8 @@
 import mongoose, { Document, Schema } from "mongoose";
 import bcrypt from "bcrypt";
 
-export interface IUser extends Document {
+export interface IUser {
+  _id: mongoose.Types.ObjectId;
   email: string;
   password: string;
   role: "vendeur" | "admin" | "client";
@@ -109,11 +110,10 @@ userSchema.index({ role: 1, loginCount: -1 });
 userSchema.index({ isAffiliate: 1, isActive: 1 });
 
 // Hash automatique du mot de passe
-userSchema.pre<IUser>("save", async function (next) {
-  if (!this.isModified("password")) return next();
+userSchema.pre("save", async function () {
+  if (!this.isModified("password")) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 // Comparer le mot de passe

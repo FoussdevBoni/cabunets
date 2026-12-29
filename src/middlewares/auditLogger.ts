@@ -3,20 +3,11 @@ import { Request, Response, NextFunction } from "express";
 import { AuditLog } from "../models/AuditLog";
 
 const SENSITIVE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
-const REDACTED_KEYS = ["password", "newpassword", "token", "authorization", "otp", "destination", "destinationencrypted"];
-
-function sanitize(obj: any): any {
-  if (!obj || typeof obj !== "object") return obj;
-  if (Array.isArray(obj)) return obj.map(sanitize);
-  return Object.fromEntries(
-    Object.entries(obj).map(([k, v]) =>
-      REDACTED_KEYS.includes(k.toLowerCase()) ? [k, "[REDACTED]"] : [k, sanitize(v)]
-    )
-  );
-}
 
 export const auditLogger = (req: Request, res: Response, next: NextFunction) => {
   if (!SENSITIVE_METHODS.has(req.method)) return next();
+  const path = req.originalUrl.split("?")[0];
+  const action = `${req.method} ${path}`;
 
   res.on("finish", async () => {
     // On logue seulement si c'est un admin, OU si impersonation en cours
@@ -27,16 +18,16 @@ export const auditLogger = (req: Request, res: Response, next: NextFunction) => 
       await AuditLog.create({
         actorId: req.user!.impersonatedBy?.adminId ?? req.user!.userId,
         impersonatedUserId: req.user!.impersonatedBy ? req.user!.userId : undefined,
-        action: `${req.method} ${req.baseUrl}${req.path}`,
+        action,
         method: req.method,
-        path: req.originalUrl,
+        path,
         ip: req.ip,
         userAgent: req.get("user-agent"),
-        payload: sanitize(req.body),
+        // Request bodies can contain financial destinations, OTPs and private files.
         status: res.statusCode,
       });
-    } catch (e) {
-      console.error("auditLogger error:", e);
+    } catch {
+      console.error("Écriture du journal d’audit indisponible.");
     }
   });
 

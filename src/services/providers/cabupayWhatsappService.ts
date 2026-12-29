@@ -1,3 +1,4 @@
+import { cabupayAuthHeaders, cabupayBaseUrl } from "../../utils/cabupayAuth";
 import axios from 'axios';
 
 export interface OrderNotificationData {
@@ -19,14 +20,6 @@ export interface AnnonceData {
 }
 
 export class CabupayWhatsappService {
-  private readonly baseUrl: string;
-
-  constructor() {
-    this.baseUrl =
-      process.env.CABUPAY_WHATSAPP_API_URL ||
-      'https://cabupay-production.up.railway.app/v1';
-  }
-
   /**
    * Notifie le vendeur par WhatsApp lorsqu'une nouvelle commande est validée.
    */
@@ -50,33 +43,30 @@ export class CabupayWhatsappService {
       };
 
       const response = await axios.post(
-        `${this.baseUrl}/whatsapp/send`, // <-- Corrected path to /v1
+        `${cabupayBaseUrl(process.env.CABUPAY_WHATSAPP_API_URL || process.env.CABUPAY_URL)}/whatsapp/send`,
         payload,
         {
           headers: {
+          ...cabupayAuthHeaders(),
             'Content-Type': 'application/json',
             ...(data.orderId ? { 'Idempotency-Key': 'cabunets-order-' + data.orderId } : {}),
           },
-          timeout: 10000,
+          maxRedirects: 0,
+        timeout: 10000,
         }
       );
 
       if (response.data?.success === true) {
-        console.log(
-          `✅ Notification WhatsApp envoyée à ${data.vendeurPhone} (${data.orderRef})`
-        );
+        console.log("[WhatsApp] Notification acceptée par le fournisseur.");
         return true;
       }
 
-      console.warn("⚠️ Réponse inattendue de l'API WhatsApp:", response.data);
+      console.warn("[WhatsApp] Réponse fournisseur inattendue.");
       if (response.data?.success === false) return false;
       throw new Error("Résultat WhatsApp indéterminé");
-    } catch (error: any) {
-      console.error(
-        '❌ Échec envoi notification WhatsApp via Cabupay:',
-        error.response?.data || error.message
-      );
-      throw error;
+    } catch {
+      console.error("[WhatsApp] Envoi indisponible.");
+      throw new Error("Résultat WhatsApp indéterminé");
     }
   }
 
@@ -95,31 +85,28 @@ export class CabupayWhatsappService {
       };
 
       const response = await axios.post(
-        `${this.baseUrl}/whatsapp/send`, // <-- Corrected path to /v1
+        `${cabupayBaseUrl(process.env.CABUPAY_WHATSAPP_API_URL || process.env.CABUPAY_URL)}/whatsapp/send`,
         payload,
         {
           headers: {
+          ...cabupayAuthHeaders(),
             'Content-Type': 'application/json',
           },
-          timeout: 10000,
+          maxRedirects: 0,
+        timeout: 10000,
         }
       );
 
       if (response.data?.success) {
-        console.log(
-          `✅ Notification WhatsApp envoyée à ${data.whatsappNumber} (${data.title})`
-        );
+        console.log("[WhatsApp] Notification acceptée par le fournisseur.");
         return true;
       }
 
-      console.warn("⚠️ Réponse inattendue de l'API WhatsApp:", response.data);
+      console.warn("[WhatsApp] Réponse fournisseur inattendue.");
       return false;
-    } catch (error: any) {
-      console.error(
-        '❌ Échec envoi notification WhatsApp via Cabupay:',
-        error.response?.data || error.message
-      );
-      throw error
+    } catch {
+      console.error("[WhatsApp] Envoi indisponible.");
+      throw new Error("Résultat WhatsApp indéterminé");
     }
   }
 

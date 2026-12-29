@@ -57,7 +57,7 @@ export const affiliateAdminService = {
 
   async issues(query: any) {
     const { page, limit, skip } = pagination(query);
-    const filter = { ...period(query, "updatedAt"), ...(query.status ? { status: String(query.status) } : {}) };
+    const filter = { ...period(query, "updatedAt"), ...(query.status ? { status: String(query.status) as "open" | "resolved" } : {}) };
     const [items, total] = await Promise.all([
       AffiliateIssue.find(filter).sort({ updatedAt: -1 }).skip(skip).limit(limit).lean(),
       AffiliateIssue.countDocuments(filter)
@@ -69,14 +69,14 @@ export const affiliateAdminService = {
     if (typeof resolution !== "string" || !resolution.trim()) throw new ValidationError("Motif de résolution requis.");
     const issue = await AffiliateIssue.findByIdAndUpdate(id, { $set: {
       status: "resolved", resolution: resolution.trim(), resolvedAt: new Date(), resolvedBy: adminId
-    } }, { new: true });
+    } }, { returnDocument: "after" });
     if (!issue) throw new NotFoundError("Anomalie introuvable.");
     return issue;
   },
 
   async clients(query: any) {
     const { page, limit, skip } = pagination(query);
-    const filter = { type: "client" };
+    const filter = { type: "client" } as const;
     const [items, total] = await Promise.all([
       Referral.find(filter).populate("filleulId", "username email isActive")
         .populate("affiliateId", "username codeParrainage")
@@ -88,7 +88,7 @@ export const affiliateAdminService = {
 
   async sellers(query: any) {
     const { page, limit, skip } = pagination(query);
-    const filter = { type: "vendeur" };
+    const filter = { type: "vendeur" } as const;
     const [items, total] = await Promise.all([
       Referral.find(filter).populate("filleulId", "username email isActive")
         .populate("affiliateId", "username codeParrainage").sort({ createdAt: -1 }).skip(skip).limit(limit).lean(),

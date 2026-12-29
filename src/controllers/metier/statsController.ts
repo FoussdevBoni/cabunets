@@ -7,7 +7,7 @@ export const getAdminOverview = async (_req: Request, res: Response) => {
     const data = await statsService.getAdminOverview();
     return res.json(data);
   } catch (err) {
-    console.error("getAdminOverview error:", err);
+    console.error("getAdminOverview error:", "Error");
     return res.status(500).json({ message: "Erreur serveur." });
   }
 };
@@ -21,7 +21,7 @@ export const getVendeurOverview = async (req: Request, res: Response) => {
     const data = await statsService.getVendeurOverview(vendeurId);
     return res.json(data);
   } catch (err) {
-    console.error("getVendeurOverview error:", err);
+    console.error("getVendeurOverview error:", "Error");
     return res.status(500).json({ message: "Erreur serveur." });
   }
 };

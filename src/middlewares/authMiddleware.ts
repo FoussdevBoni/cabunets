@@ -23,6 +23,7 @@ export const authMiddleware = async (
   res: Response,
   next: NextFunction
 ) => {
+  res.setHeader("Cache-Control", "no-store");
   try {
     const authHeader = req.headers.authorization;
     if (!authHeader || !authHeader.startsWith("Bearer ")) {
@@ -32,8 +33,13 @@ export const authMiddleware = async (
     const token = authHeader.split(" ")[1];
     const decoded = jwt.verify(
       token,
-      jwtSecret()
+      jwtSecret(),
+      { algorithms: ["HS256"] }
     ) as JwtPayload;
+    if (!decoded || typeof decoded.id !== "string" || !/^[a-f\d]{24}$/i.test(decoded.id) ||
+        !["admin", "client", "vendeur"].includes(decoded.role) || !Number.isFinite(decoded.exp)) {
+      return res.status(401).json({ message: "Session invalide. Veuillez vous reconnecter." });
+    }
     const account = await User.findById(decoded.id).select("role isActive username email avatar").lean();
     if (!account || account.isActive === false || account.role !== decoded.role) {
       return res.status(401).json({ message: "Compte indisponible. Veuillez vous reconnecter." });
@@ -55,9 +61,9 @@ export const authMiddleware = async (
     let profile: any;
     let effectiveRole: "admin" | "client" | "vendeur" = decoded.role;
     let effectiveId: string = decoded.id;
-    let effectiveUsername: string = decoded.username;
-    let effectiveEmail: string | undefined = decoded.email;
-    let effectiveAvatar: string | undefined = decoded.avatar;
+    let effectiveUsername: string = account.username ?? "";
+    let effectiveEmail: string | undefined = account.email;
+    let effectiveAvatar: string | undefined = account.avatar;
 
     let impersonatedBy:
       | {
@@ -207,7 +213,7 @@ export const authMiddleware = async (
 
     next();
   } catch (err) {
-    console.error("Auth middleware error:", err);
+    console.error("Auth middleware error:", err instanceof Error ? err.name : "Error");
     return res
       .status(401)
       .json({ message: "Session invalide. Veuillez vous reconnecter." });

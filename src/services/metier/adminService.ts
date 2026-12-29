@@ -82,7 +82,7 @@ export const adminService = {
         },
       };
     } catch (error) {
-      console.error("adminService.manageUser error:", error);
+      console.error("adminService.manageUser error:", "Error");
       return { success: false, message: "Erreur serveur." };
     }
   },
@@ -107,7 +107,7 @@ export const adminService = {
 
       return { success: true, message: "Impersonation terminée." };
     } catch (error) {
-      console.error("adminService.stopManaging error:", error);
+      console.error("adminService.stopManaging error:", "Error");
       return { success: false, message: "Erreur serveur." };
     }
   },
@@ -133,7 +133,7 @@ export const adminService = {
 
       return admin.managedUserId ?? null;
     } catch (error) {
-      console.error("adminService.getManagedUser error:", error);
+      console.error("adminService.getManagedUser error:", "Error");
       return null;
     }
   },

@@ -1,5 +1,7 @@
 // routes/notificationRoutes.ts
 import express from 'express';
+import { authMiddleware } from '../../middlewares/authMiddleware';
+import { adminOnly } from '../../middlewares/adminOnly';
 import {
   createNotification,
   getNotifications,
@@ -21,6 +23,7 @@ import {
 } from '../../controllers/utilitaires/notificationController';
 
 const router = express.Router();
+router.use(authMiddleware);
 
 router.get('/', getNotifications);
 router.get('/today', getTodayNotifications);
@@ -31,16 +34,16 @@ router.get('/type/:type', getNotificationsByType);
 router.get('/date-range', getNotificationsByDateRange);
 router.get('/:id', getNotificationById);
 router.get('/:id/is-read', isRead);
-router.get('/:id/whatsapp-status', getWhatsAppStatus);
+router.get('/:id/whatsapp-status', adminOnly, getWhatsAppStatus);
 
-router.post('/', createNotification);
-router.post('/delete-many', deleteManyNotifications);
+router.post('/', adminOnly, createNotification);
+router.post('/delete-many', adminOnly, deleteManyNotifications);
 router.post('/:id/read', markAsRead);
 router.post('/read-all', markAllAsRead);
-router.post('/:id/resend-whatsapp', resendWhatsAppNotification);
+router.post('/:id/resend-whatsapp', adminOnly, resendWhatsAppNotification);
 
-router.put('/:id', updateNotification);
+router.put('/:id', adminOnly, updateNotification);
 
-router.delete('/:id', deleteNotification);
+router.delete('/:id', adminOnly, deleteNotification);
 
 export default router;

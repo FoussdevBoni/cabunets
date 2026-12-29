@@ -14,6 +14,7 @@ export const affiliateLifecycleService = {
   async syncOrder(orderId: string) {
     const order = await Order.findById(orderId);
     if (!order) throw new NotFoundError("Commande introuvable.");
+    if (order.refundSeriesActive) return;
     if (["FAILED", "CANCELLED", "REFUNDED"].includes(order.status)) {
       const commissions = await Commission.find({ $or: [
         { sourceType: "order", sourceId: orderId }, { qualifyingOrderId: order._id }
@@ -47,7 +48,7 @@ export const affiliateLifecycleService = {
           .sort({ deliveredAt: 1, createdAt: 1, _id: 1 }).session(session);
         if (!first) return;
         const locked = await Order.findOneAndUpdate({ _id: first._id, status: "DELIVERED" },
-          { $inc: { affiliateVersion: 1, __v: 1 } }, { session, new: true });
+          { $inc: { affiliateVersion: 1, __v: 1 } }, { session, returnDocument: "after" });
         if (!locked) throw new ConflictError("La vente a changé. Une reprise est nécessaire.");
         await commissionService.create({
           affiliateId: String(referral.affiliateId), referralId: String(referral._id),
@@ -100,7 +101,7 @@ export const affiliateLifecycleService = {
     if (!account) throw new NotFoundError("Vendeur actif introuvable.");
     const seller = await Vendeur.findByIdAndUpdate(sellerId, { $set: {
       isApproved: true, approvedBy: adminId, approvedAt: new Date()
-    } }, { new: true, runValidators: true });
+    } }, { returnDocument: "after", runValidators: true });
     if (!seller) throw new NotFoundError("Profil vendeur introuvable.");
     const first = await Order.findOne({ vendeurId: sellerId, status: "DELIVERED" }).sort({ deliveredAt: 1, _id: 1 });
     if (first) await this.safelySync(String(first._id));
@@ -118,6 +119,10 @@ export const affiliateLifecycleService = {
     await mongoose.connection.transaction(async session => {
       const order = await Order.findById(orderId).session(session);
       if (!order) throw new NotFoundError("Commande introuvable.");
+      if (order.refundSeriesActive) throw new ConflictError("Série de remboursements à rapprocher.");
+      if (status === "CANCELLED" && order.status === "PENDING") {
+        throw new ConflictError("Le paiement est en attente. Vérifiez son résultat avant d’annuler la commande.");
+      }
       if (order.status !== status && (order.status === "REFUNDED" ||
           (status === "CANCELLED" && ["COMPLETED", "DELIVERED"].includes(order.status)) ||
           (status === "REFUNDED" && !["COMPLETED", "DELIVERED"].includes(order.status)))) {

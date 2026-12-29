@@ -19,16 +19,17 @@ export const reclamationService = {
     return await reclamation.save();
   },
 
-  async updateReclamation(id: string, data: Partial<IReclamation>): Promise<IReclamation | null> {
-    return await Reclamation.findByIdAndUpdate(
-      id,
+  async updateReclamation(id: string, data: Partial<IReclamation>, ownerWhileSubmitted?: string): Promise<IReclamation | null> {
+    return await Reclamation.findOneAndUpdate(
+      { _id: id, ...(ownerWhileSubmitted ? { userId: ownerWhileSubmitted, statut: "soumise" } : {}) },
       { ...data, updatedAt: new Date() },
-      { new: true }
+      { returnDocument: "after", runValidators: true }
     );
   },
 
-  async deleteReclamation(id: string): Promise<IReclamation | null> {
-    return await Reclamation.findByIdAndDelete(id);
+  async deleteReclamation(id: string, ownerWhileSubmitted?: string): Promise<IReclamation | null> {
+    return await Reclamation.findOneAndDelete(
+      { _id: id, ...(ownerWhileSubmitted ? { userId: ownerWhileSubmitted, statut: "soumise" } : {}) });
   },
 
   async deleteManyReclamations(ids: string[]): Promise<any> {
@@ -36,11 +37,11 @@ export const reclamationService = {
   },
 
   async getReclamationsByClient(clientId: string): Promise<IReclamation[]> {
-    return await Reclamation.find({ clientId }).sort({ createdAt: -1 }).populate("user");
+    return await Reclamation.find({ clientId }).sort({ createdAt: -1 }).populate("user") as unknown as IReclamation[];
   },
 
   async getReclamationsByStatut(statut: string): Promise<IReclamation[]> {
-    return await Reclamation.find({ statut }).sort({ createdAt: -1 }).populate("user");
+    return await Reclamation.find({ statut: statut as IReclamation["statut"] }).sort({ createdAt: -1 }).populate("user") as unknown as IReclamation[];
   },
 
   async getReclamationsByDateRange(startDate: Date, endDate: Date): Promise<IReclamation[]> {
@@ -98,7 +99,7 @@ export const reclamationService = {
     return await Reclamation.findByIdAndUpdate(
       id,
       { statut, updatedAt: new Date() },
-      { new: true }
+      { returnDocument: "after", runValidators: true }
     );
   },
 };

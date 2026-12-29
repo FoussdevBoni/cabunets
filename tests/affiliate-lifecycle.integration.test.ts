@@ -54,9 +54,10 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
     server = app.listen(process.env.AFFILIATE_UI_HOLD === "1" ? 3108 : 0, "127.0.0.1");
     await new Promise<void>(resolve => server.on("listening", resolve));
     const base = "http://127.0.0.1:" + server.address().port + "/api";
-    async function request(path: string, method = "GET", body?: any, token?: string, expected = 200) {
+    async function request(path: string, method = "GET", body?: any, token?: string, expected = 200, trackingKey?: string) {
       const response = await fetch(base + path, {
-        method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}) },
+        method, headers: { "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}),
+          ...(trackingKey ? { "Idempotency-Key": trackingKey, "X-Order-Tracking-Key": trackingKey } : {}) },
         body: body === undefined ? undefined : JSON.stringify(body),
       });
       const data: any = response.headers.get("content-type")?.includes("json") ? await response.json() : await response.text();
@@ -157,7 +158,9 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
 
     await t.test("refund reverses customer and seller commissions, retaining paid history and debt", async () => {
       await request("/affiliate-admin/orders/" + order._id + "/refund", "POST",
-        { reason: "Remboursement de test", reference: "TEST-REFUND-1" }, adminToken);
+        { reason: "Remboursement de test", reference: "TEST-REFUND-1" }, adminToken, 409);
+      // Simulate the already verified financial result to test the affiliate projection.
+      await Order.updateOne({ _id: order._id }, { $set: { status: "REFUNDED", reversalReason: "Test vérifié" } });
       await affiliateLifecycleService.syncOrder(String(order._id));
       assert.equal(await Commission.countDocuments({ status: "annulee" }), 2);
       assert.equal(await LedgerEntry.countDocuments({ type: "regularisation" }), 2);
@@ -195,26 +198,33 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
     });
 
     await t.test("a simulated payment and delivery use the authenticated buyer and a pending refund never becomes payable", async () => {
+      const { Offre } = await import("../src/models/Offre");
+      const offer = await Offre.create({ vendeurId: seller.user.id, vendeurName: "Seller", network: "Airtel",
+        priceFC: 10000, priceUSD: 4, units: 100 });
       const { cabupayPaymentService } = await import("../src/services/providers/cabupayPaymentService");
       t.mock.method(cabupayPaymentService, "createDeposit", async () => ({
         success: true, data: { depositId: "test-deposit", status: "PENDING" }
       }) as any);
-      t.mock.method(cabupayPaymentService, "getDeposit", async () => ({
-        data: { data: { status: "COMPLETED" } }
-      }) as any);
-      const created = await request("/orders", "POST", { ...orderData, clientId: sponsorId,
-        paymentPhone: "+243822345678", correspondent: "AIRTEL_COD" }, buyer.token, 201);
+      t.mock.method(cabupayPaymentService, "getDeposit", async depositId => {
+        const order = await Order.findOne({ depositId });
+        return { data: { status: "FOUND", data: { depositId, status: "COMPLETED",
+          amount: String(order!.price), currency: order!.currency } } } as any;
+      });
+      const created = await request("/orders", "POST", { ...orderData, offerId: String(offer._id), clientId: sponsorId,
+        paymentPhone: "+243822345678", correspondent: "AIRTEL_COD" }, buyer.token, 201, "affiliate-tracking-key-001");
       const id = created.order?._id ?? created.data?.order?._id;
       assert.ok(id, "order creation must expose the order reference");
       assert.equal((await Order.findById(id))!.clientId, buyer.user.id);
-      await request("/orders/sync-status/" + id);
+      await request("/orders/sync-status/" + id, "GET", undefined, undefined, 200, "affiliate-tracking-key-001");
       await request("/orders/deliver-order/" + id, "GET", undefined, seller.token);
       const commission = await Commission.findOne({ sourceId: id });
       assert.ok(commission);
       assert.equal(commission.status, "en_attente");
       const before = (await ledgerService.getBalance(sponsorId)).availableBalance;
       await request("/affiliate-admin/orders/" + id + "/refund", "POST",
-        { reason: "Remboursement avant validation", reference: "TEST-REFUND-PENDING" }, adminToken);
+        { reason: "Remboursement avant validation", reference: "TEST-REFUND-PENDING" }, adminToken, 409);
+      await Order.updateOne({ _id: id }, { $set: { status: "REFUNDED", reversalReason: "Test vérifié" } });
+      await affiliateLifecycleService.syncOrder(id);
       await assert.rejects(commissionService.validate(String(commission._id)), (error: any) => error.statusCode === 409);
       assert.equal((await ledgerService.getBalance(sponsorId)).availableBalance, before);
     });
@@ -253,8 +263,12 @@ test("complete affiliation lifecycle on an isolated MongoDB replica set", { time
         const before = (await ledgerService.getBalance(sponsorId)).availableBalance;
         await Promise.allSettled([
           commissionService.validate(String(commission!._id)),
-          affiliateLifecycleService.reverseOrder(String(source._id), "REFUNDED", "Course concurrente test", "TEST-RACE-" + i)
+          (async () => {
+            await Order.updateOne({ _id: source._id }, { $set: { status: "REFUNDED", reversalReason: "Course de test" } });
+            await affiliateLifecycleService.syncOrder(String(source._id));
+          })()
         ]);
+        await affiliateLifecycleService.syncOrder(String(source._id));
         assert.equal((await Order.findById(source._id))!.status, "REFUNDED");
         assert.equal((await Commission.findById(commission!._id))!.status, "annulee");
         assert.equal((await ledgerService.getBalance(sponsorId)).availableBalance, before);

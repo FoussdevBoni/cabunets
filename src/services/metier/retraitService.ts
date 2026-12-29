@@ -2,9 +2,30 @@
 import Retrait, { IRetrait } from "../../models/Retrait";
 import { formatPhone } from "../../utils/formatPhone";
 import { cabupayPayoutService } from "../providers/cabupayPayoutService";
+import { ConflictError, NotFoundError, ValidationError } from "../../utils/errors";
 import { WalletService } from "./walletService";
+import { Setting } from "../../models/Setting";
+import { withdrawalValues } from "./withdrawalAccounting";
+import { withWithdrawalReservation } from "./withdrawalReservation";
+import { createHash } from "crypto";
+import { withdrawalFeeQuote } from "./financialFeeQuotes";
+import { availableForReservation } from "./withdrawalAccounting";
+import { activePolicy } from "./financialFeePolicies";
+import { roundMoney } from "./orderFinancialValues";
 
 const walletService = new WalletService();
+
+function withdrawalCurrency(value?: string): "CDF" | "USD" {
+  const currency = String(value || "CDF").toUpperCase();
+  if (currency !== "CDF" && currency !== "USD") throw new ValidationError("Devise de retrait invalide.");
+  return currency;
+}
+
+function positiveAmount(value: unknown): number {
+  const amount = Number(value);
+  if (!Number.isFinite(amount) || amount <= 0) throw new ValidationError("Le montant doit être supérieur à 0.");
+  return amount;
+}
 
 export const retraitService = {
   async getRetraits(query: any): Promise<IRetrait[]> {
@@ -27,7 +48,7 @@ export const retraitService = {
    * Crée une simple DEMANDE de retrait.
    * Aucun payout n'est initié ici : c'est l'admin qui déclenche via validateRetrait.
    */
-  async createRetrait(data: Partial<IRetrait>): Promise<{
+  async createRetrait(data: Partial<IRetrait>, quoteId?: string, requestKey?: string, actorId?: string, feeQuoteId?: string): Promise<{
     success: boolean;
     data: { retrait: IRetrait };
   }> {
@@ -35,27 +56,60 @@ export const retraitService = {
       throw new Error("L'identifiant du vendeur est requis");
     }
 
-    if (!data.amount || data.amount <= 0) {
-      throw new Error("Le montant doit être supérieur à 0");
+    const amount = positiveAmount(data.amount);
+    const currency = withdrawalCurrency(data.currency);
+    if (requestKey !== undefined && !/^[A-Za-z0-9_-]{16,100}$/.test(requestKey))
+      throw new ValidationError("Référence de retrait invalide.");
+    const hash = (value: string) => createHash("sha256").update(value).digest("hex");
+    const requestKeyHash = requestKey ? hash(requestKey) : undefined;
+    const fingerprintFields = ["vendeur", String(data.vendeurId), amount, currency, data.methodPayment?.type,
+      data.methodPayment?.number, data.methodPayment?.intitule, data.correspondent || ""];
+    if (actorId) fingerprintFields.push(actorId);
+    const requestFingerprint = requestKeyHash ? hash(JSON.stringify(fingerprintFields)) : undefined;
+    const replay = async () => {
+      const prior = await Retrait.findOne({ requestKeyHash }).select("+requestFingerprint");
+      if (!prior) return null;
+      if (prior.type !== "vendeur" || prior.requestFingerprint !== requestFingerprint)
+        throw new ConflictError("Cette référence correspond à un autre retrait. Retrouvez la demande précédente.");
+      return prior;
+    };
+    if (requestKeyHash) {
+      await Retrait.init();
+      const prior = await replay();
+      if (prior) return { success: true, data: { retrait: prior } };
     }
 
     const walletInfo = await walletService.getWalletDisponible(data.vendeurId.toString());
-
-    if (walletInfo.totalInDisplay.wallet < data.amount) {
-      throw new Error(
-        `Solde insuffisant. Disponible: ${walletInfo.totalInDisplay.wallet} ${walletInfo.totalInDisplay.currency}, Demandé: ${data.amount}`
-      );
-    }
-
-    const soldeWalletApresPrevu = walletInfo.totalInDisplay.wallet - data.amount
+    const setting = await Setting.getDefault();
+    const feeQuote = (await withdrawalFeeQuote({ amount, currency, correspondent: data.correspondent, owner: "vendeur" })).quote;
+    if ((feeQuote?.id || undefined) !== (feeQuoteId || undefined))
+      throw new ConflictError("Les frais du retrait ont changé. Vérifiez les conditions avant de confirmer.");
+    const transfer = Number(feeQuote?.transfer ?? amount);
+    const debit = Number(feeQuote?.walletDebit ?? amount);
+    const financialSnapshot = { ...withdrawalValues(setting, debit, currency, quoteId), amount: transfer };
+    const financialFeeSnapshot = feeQuote ? { ...feeQuote, platformFeeBase:
+      roundMoney(setting.convertToBase(Number(feeQuote.parts.platform), currency)) } : undefined;
+    const amountInBase = financialSnapshot.baseAmount;
+    if (walletInfo.totalInBase.wallet < amountInBase) throw new ValidationError("Solde insuffisant pour ce retrait.");
+    const availableInCurrency = setting.convertFromBase(walletInfo.totalInBase.wallet, currency);
+    const soldeWalletApresPrevu = availableInCurrency - debit;
 
     const retrait = new Retrait({
-      ...data,
-      soldeWalletAuMomentDemande: walletInfo.totalInDisplay.wallet,
+      ...data, financialSnapshot, financialFeeSnapshot, requestKeyHash, requestFingerprint,
+      amount: transfer,
+      currency,
+      soldeWalletAuMomentDemande: availableInCurrency,
       soldeWalletApresPrevu: soldeWalletApresPrevu, 
       status: "PENDING", // en attente de validation admin
     });
-    await retrait.save();
+    try { await retrait.save(); }
+    catch (error) {
+      if (requestKeyHash && typeof error === "object" && error !== null && "code" in error && error.code === 11000) {
+        const prior = await replay();
+        if (prior) return { success: true, data: { retrait: prior } };
+      }
+      throw error;
+    }
 
     return {
       success: true,
@@ -79,134 +133,158 @@ export const retraitService = {
       pawapayData: any;
     };
   }> {
-    const retrait = await Retrait.findById(id);
+    const existing = await Retrait.findById(id);
+    if (!existing) throw new NotFoundError("Retrait non trouvé.");
+    if (existing.status !== "PENDING") throw new ConflictError(`Le retrait est déjà ${existing.status}.`);
+    if (!existing.vendeurId) throw new ValidationError("L'identifiant du vendeur est requis.");
 
-    if (!retrait) {
-      throw new Error("Retrait non trouvé");
+    const sellerId = existing.vendeurId!.toString();
+    const retrait = await withWithdrawalReservation("vendeur:" + sellerId, async (session, balance) => {
+      const current = await Retrait.findById(id).session(session);
+      if (!current || current.type !== "vendeur" || String(current.vendeurId) !== sellerId ||
+        current.status !== "PENDING" || current.payoutInitiationState || current.payoutId)
+        throw new ConflictError("Le retrait est déjà en cours de traitement ou doit être rapproché.");
+      if (!current.financialSnapshot)
+        throw new ConflictError("Cette ancienne demande doit être rapprochée avant validation.");
+      const value = current.financialSnapshot;
+      if (value.baseCurrency !== balance.setting.baseCurrency || value.amount !== current.amount || value.currency !== current.currency)
+        throw new ConflictError("Valeurs financières du retrait incohérentes.");
+      if (balance.available + 1e-8 < value.baseAmount) throw new ValidationError("Solde insuffisant pour ce retrait.");
+      if (current.financialFeeSnapshot?.platformFeeBase) {
+        const platform = await availableForReservation("cabunet", session);
+        if (platform.available + 1e-8 < current.financialFeeSnapshot.platformFeeBase)
+          throw new ValidationError("Solde Cabunets insuffisant pour sa part des frais.");
+      }
+      const walletBefore = balance.setting.convertFromBase(balance.available, current.currency);
+      const reserved = await Retrait.findOneAndUpdate({
+        _id: id, status: "PENDING" as const, payoutInitiationState: { $exists: false }, payoutId: { $exists: false },
+      }, { $set: { payoutInitiationState: "starting", payoutInitiationAt: new Date(), soldeWalletAvant: walletBefore } },
+      { returnDocument: "after", session });
+      if (!reserved) throw new ConflictError("Le retrait a changé avant l'initiation.");
+      return reserved;
+    }, id);
+    const currency = withdrawalCurrency(retrait.currency);
+    const amount = positiveAmount(retrait.amount);
+    const walletBefore = retrait.soldeWalletAvant!;
+
+    let payoutResult: any;
+    try {
+      payoutResult = await cabupayPayoutService.initiatePayout({
+        amount: amount.toString(), currency,
+        phone: formatPhone(retrait.methodPayment?.number) || "",
+        correspondent: retrait.correspondent || "",
+        clientReference: String(retrait._id),
+      });
+    } catch (error) {
+      // An HTTP timeout does not prove the provider rejected the payout. Keep
+      // the reservation and never re-initiate automatically.
+      await Retrait.updateOne({ _id: retrait._id, status: "PENDING", payoutInitiationState: "starting" }, {
+      $set: { payoutInitiationState: "unknown", updatedAt: new Date() },
+      });
+      throw error;
     }
 
-    if (retrait.status !== "PENDING") {
-      throw new Error(`Le retrait est déjà ${retrait.status}`);
+    const providerData = payoutResult?.data?.pawaResponse || payoutResult?.data || {};
+    const status = String(payoutResult?.data?.status || providerData?.status || "").toUpperCase();
+    const payoutId = payoutResult?.data?.payoutId || providerData?.payoutId;
+    const reportedAmount = providerData?.amount;
+    const reportedCurrency = providerData?.currency;
+    const amountMismatch = reportedAmount !== undefined && Number(reportedAmount) !== amount;
+    const currencyMismatch = reportedCurrency !== undefined && String(reportedCurrency).toUpperCase() !== currency;
+    const definitiveFailure = (status === "REJECTED" && payoutResult?.data?.resolution === "initiation_rejected") ||
+      (status === "FAILED" && payoutResult?.data?.resolution === "provider_final");
+    const accepted = ["ACCEPTED", "PROCESSING", "ENQUEUED", "IN_RECONCILIATION", "COMPLETED"].includes(status) && payoutResult?.success !== false;
+    const now = new Date();
+    const set: Record<string, any> = { soldeWalletAvant: walletBefore, updatedAt: now };
+    if (payoutId) set.payoutId = String(payoutId);
+    let unset: Record<string, 1> | undefined;
+    if (amountMismatch || currencyMismatch || (!accepted && !definitiveFailure)) {
+      set.payoutInitiationState = "unknown";
+    } else if (definitiveFailure) {
+      set.status = "REJECTED";
+      set.rejectReason = providerData?.failureReason?.failureMessage || payoutResult?.message || "Retrait rejeté";
+      set.businessNotification = { state: "pending", nextAt: now, attempts: 0 };
+      unset = { payoutInitiationState: 1 };
+    } else {
+      set.status = "ACCEPTED";
+      set.payoutInitiationState = "accepted";
     }
-
-    if (!retrait.vendeurId) {
-      throw new Error("L'identifiant du vendeur est requis");
+    const update: any = { $set: set };
+    if (unset) update.$unset = unset;
+    const updated = await Retrait.findOneAndUpdate({
+      _id: retrait._id, status: "PENDING", payoutInitiationState: "starting",
+    }, update, { returnDocument: "after" });
+    const current = updated || await Retrait.findById(retrait._id);
+    if (!current) throw new NotFoundError("Retrait non trouvé.");
+    if (amountMismatch || currencyMismatch) {
+      throw new ConflictError("Les données de montant ou de devise du payout doivent être rapprochées.");
     }
-
-    if (!retrait.amount || retrait.amount <= 0) {
-      throw new Error("Le montant doit être supérieur à 0");
+    if (!accepted && !definitiveFailure) {
+      throw new ConflictError("Le résultat du payout est incertain ; aucune nouvelle initiation ne sera faite automatiquement.");
     }
-
-    // Vérification du solde au moment de la validation
-    const walletInfo = await walletService.getWalletDisponible(retrait.vendeurId.toString());
-    if (walletInfo.totalInDisplay.wallet < retrait.amount) {
-      throw new Error(
-        `Solde insuffisant. Disponible: ${walletInfo.totalInDisplay.wallet} ${walletInfo.totalInDisplay.currency}, Demandé: ${retrait.amount}`
-      );
-    }
-
-    // ✅ Snapshot du solde juste AVANT le débit
-    retrait.soldeWalletAvant = walletInfo.totalInDisplay.wallet;
-
-    // Initiation du payout PawaPay
-    const payoutResult = await cabupayPayoutService.initiatePayout({
-      amount: retrait.amount.toString(),
-      currency: retrait.currency || "CDF",
-      phone: formatPhone(retrait.methodPayment?.number) || "",
-      correspondent: retrait.correspondent || "",
-      clientReference: retrait._id.toString(),
-    });
-
-    // Statuts possibles : ACCEPTED | REJECTED | DUPLICATE_IGNORED
-    const status = payoutResult.data.pawaResponse?.status || payoutResult.data.status;
-
-    if (payoutResult.data.payoutId) {
-      retrait.payoutId = payoutResult.data.payoutId;
-    }
-
-    if (status === "REJECTED") {
-      retrait.status = "REJECTED";
-      retrait.rejectReason =
-        payoutResult.data.pawaResponse?.failureReason?.failureMessage ||
-        "Retrait rejeté";
-    } else if (status === "DUPLICATE_IGNORED") {
-      retrait.status = "PENDING";
-      retrait.rejectReason = "Doublon ignoré";
-    } else if (status === "ACCEPTED") {
-      // En attente du callback final PawaPay
-      retrait.status = "ACCEPTED";
-    }
-
-    retrait.updatedAt = new Date();
-    await retrait.save();
 
     return {
-      success: status === "ACCEPTED",
+      success: current.status === "ACCEPTED" || current.status === "COMPLETED",
       data: {
-        retrait,
+        retrait: current,
         status,
-        pawapayData: payoutResult.data.pawaResponse,
+        pawapayData: payoutResult?.data?.pawaResponse,
       },
     };
   },
 
-  async updateRetrait(id: string, data: Partial<IRetrait>): Promise<IRetrait | null> {
+  async updateRetrait(id: string, data: Partial<IRetrait>, quoteId?: string): Promise<IRetrait | null> {
     const existingRetrait = await Retrait.findById(id);
-
-    if (!existingRetrait) {
-      throw new Error("Retrait non trouvé");
+    if (!existingRetrait) throw new NotFoundError("Retrait non trouvé.");
+    if (existingRetrait.financialFeeSnapshot || (await activePolicy())?.policy.withdrawal)
+      throw new ConflictError("Les conditions financières sont figées. Annulez la demande avant d’en créer une nouvelle.");
+    if (existingRetrait.status !== "PENDING" || existingRetrait.payoutInitiationState || existingRetrait.payoutId) {
+      throw new ConflictError("Une demande de retrait déjà engagée ne peut plus être modifiée.");
     }
-
-    if (data.amount !== undefined && data.amount !== existingRetrait.amount) {
-      if (data.amount <= 0) {
-        throw new Error("Le montant doit être supérieur à 0");
-      }
-
-      if (existingRetrait.vendeurId) {
-        const walletInfo = await walletService.getWalletDisponible(
-          existingRetrait.vendeurId.toString()
-        );
-
-        if (walletInfo.totalInDisplay.wallet < data.amount) {
-          throw new Error(
-            `Solde insuffisant. Disponible: ${walletInfo.totalInDisplay.wallet} ${walletInfo.totalInDisplay.currency}, Nouveau montant: ${data.amount}`
-          );
-        }
-      }
+    const allowed = new Set(["amount", "currency", "methodPayment", "correspondent"]);
+    if (Object.keys(data).some(key => !allowed.has(key))) throw new ValidationError("Champs de modification non autorisés.");
+    const amount = data.amount === undefined ? existingRetrait.amount : positiveAmount(data.amount);
+    const currency = withdrawalCurrency(data.currency || existingRetrait.currency);
+    const changed = amount !== existingRetrait.amount || currency !== existingRetrait.currency;
+    if ((changed || !existingRetrait.financialSnapshot) && !quoteId)
+      throw new ConflictError("Confirmez les nouvelles conditions du retrait.");
+    const setting = await Setting.getDefault();
+    const quoted = quoteId ? withdrawalValues(setting, amount, currency, quoteId) : undefined;
+    const financialSnapshot = changed || !existingRetrait.financialSnapshot ? quoted : existingRetrait.financialSnapshot;
+    const sellerId = existingRetrait.vendeurId;
+    let walletBefore: number | undefined;
+    if (sellerId) {
+      const walletInfo = await walletService.getWalletDisponible(sellerId.toString());
+      const amountInBase = financialSnapshot!.baseAmount;
+      if (walletInfo.totalInBase.wallet < amountInBase) throw new ValidationError("Solde insuffisant pour ce retrait.");
+      walletBefore = setting.convertFromBase(walletInfo.totalInBase.wallet, currency);
     }
-
-    if (data.status === "COMPLETED") {
-      if (existingRetrait.status !== "PENDING") {
-        throw new Error(`Le retrait est déjà ${existingRetrait.status}`);
-      }
-
-      if (existingRetrait.vendeurId) {
-        const montantAVerifier = data.amount || existingRetrait.amount;
-        const walletInfo = await walletService.getWalletDisponible(
-          existingRetrait.vendeurId.toString()
-        );
-
-        if (walletInfo.totalInDisplay.wallet < montantAVerifier) {
-          throw new Error(
-            `Solde insuffisant pour valider ce retrait. Disponible: ${walletInfo.totalInDisplay.wallet} ${walletInfo.totalInDisplay.currency}, Demandé: ${montantAVerifier}`
-          );
-        }
-      }
+    const set: Record<string, any> = { ...data, amount, currency, financialSnapshot, updatedAt: new Date() };
+    if (walletBefore !== undefined) {
+      set.soldeWalletAuMomentDemande = walletBefore;
+      set.soldeWalletApresPrevu = walletBefore - amount;
     }
-
-    return await Retrait.findByIdAndUpdate(
-      id,
-      { ...data, updatedAt: new Date() },
-      { new: true }
-    ).populate('vendeur');
+    const updated = await Retrait.findOneAndUpdate({
+      _id: id, status: "PENDING" as const, payoutInitiationState: { $exists: false }, payoutId: { $exists: false },
+    }, { $set: set }, { returnDocument: "after" }).populate('vendeur');
+    if (!updated) throw new ConflictError("La demande a changé pendant sa modification.");
+    return updated;
   },
 
   async deleteRetrait(id: string): Promise<IRetrait | null> {
-    return await Retrait.findByIdAndDelete(id);
+    const filter = {
+      _id: id, status: "PENDING" as const, payoutInitiationState: { $exists: false }, payoutId: { $exists: false },
+    };
+    const existing = await Retrait.findOne(filter);
+    if (!existing) return null;
+    const deleted = await Retrait.deleteOne(filter);
+    return deleted.deletedCount === 1 ? existing : null;
   },
 
   async deleteManyRetraits(ids: string[]): Promise<any> {
-    return await Retrait.deleteMany({ _id: { $in: ids } });
+    return await Retrait.deleteMany({
+      _id: { $in: ids }, status: "PENDING", payoutInitiationState: { $exists: false }, payoutId: { $exists: false },
+    });
   },
 
   async getRetraitsByVendeur(vendeurId: string): Promise<IRetrait[]> {
@@ -214,7 +292,7 @@ export const retraitService = {
   },
 
   async getRetraitsByStatus(status: string): Promise<IRetrait[]> {
-    return await Retrait.find({ status }).populate('vendeur').sort({ createdAt: -1 });
+    return await Retrait.find({ status: status as IRetrait["status"] }).populate('vendeur').sort({ createdAt: -1 });
   },
 
   async getRetraitsByDateRange(startDate: Date, endDate: Date): Promise<IRetrait[]> {
@@ -266,14 +344,12 @@ export const retraitService = {
   },
 
   async rejectRetrait(id: string, reason: string): Promise<IRetrait | null> {
-    return await Retrait.findByIdAndUpdate(
-      id,
-      { status: "REJECTED", rejectReason: reason, updatedAt: new Date() },
-      { new: true }
-    ).populate('vendeur');
+    return await Retrait.findOneAndUpdate({
+      _id: id, status: "PENDING" as const, payoutInitiationState: { $exists: false }, payoutId: { $exists: false },
+    }, { $set: { status: "REJECTED", rejectReason: reason, rejectedAt: new Date(), updatedAt: new Date() } }, { returnDocument: "after" }).populate('vendeur');
   },
 
-  async createRetraitCabunet(data: Partial<IRetrait>): Promise<{
+  async createRetraitCabunet(data: Partial<IRetrait>, requestKey?: string, actorId?: string, feeQuoteId?: string): Promise<{
     success: boolean;
     data: {
       retrait: IRetrait;
@@ -281,57 +357,103 @@ export const retraitService = {
       pawapayData: any;
     };
   }> {
-    if (!data.amount || data.amount <= 0) {
-      throw new Error("Le montant doit être supérieur à 0");
+    const amount = positiveAmount(data.amount);
+    const currency = withdrawalCurrency(data.currency);
+    if (requestKey !== undefined && !/^[A-Za-z0-9_-]{16,100}$/.test(requestKey))
+      throw new ValidationError("Référence de retrait invalide.");
+    const hash = (s: string) => createHash("sha256").update(s).digest("hex");
+    const requestKeyHash = requestKey ? hash(requestKey) : undefined;
+    const fingerprintFields = [amount, currency, data.methodPayment, data.correspondent || ""];
+    const requestFingerprint = hash(JSON.stringify(actorId ? ["cabunet", actorId, ...fingerprintFields] : fingerprintFields));
+    if (requestKeyHash) await Retrait.init();
+    const replay = async (session?: import("mongoose").ClientSession) => {
+      const prior = await Retrait.findOne({ requestKeyHash }).select("+requestFingerprint").session(session || null);
+      if (!prior) return null;
+      if (prior.requestFingerprint !== requestFingerprint) throw new ConflictError("Cette référence correspond à un autre retrait.");
+      return prior;
+    };
+    if (requestKeyHash) {
+      const prior = await replay();
+      if (prior) return { success: ["ACCEPTED", "COMPLETED"].includes(prior.status), data: { retrait: prior, status: prior.status, pawapayData: null } };
     }
-
-    const solde = await walletService.getCabunetWallet();
-
-    if (solde.disponible < data.amount) {
-      throw new Error(
-        `Solde commission insuffisant. Disponible: ${solde.disponible} ${solde.currency}, Demandé: ${data.amount}`
-      );
-    }
-
-    const retrait = new Retrait({
-      ...data,
-      type: "cabunet",
+    await Setting.getDefault();
+    const reservation = await withWithdrawalReservation("cabunet", async (session, balance) => {
+      if (requestKeyHash) {
+        const prior = await replay(session);
+        if (prior) return { retrait: prior, replayed: true };
+      }
+      const feeQuote = (await withdrawalFeeQuote({ amount, currency, correspondent: data.correspondent, owner: "cabunet" })).quote;
+      if ((feeQuote?.id || undefined) !== (feeQuoteId || undefined))
+        throw new ConflictError("Les frais du retrait ont changé. Vérifiez les conditions avant de confirmer.");
+      const transfer = Number(feeQuote?.transfer ?? amount);
+      const debit = Number(feeQuote?.walletDebit ?? amount);
+      const financialSnapshot = { ...withdrawalValues(balance.setting, debit, currency), amount: transfer };
+      if (balance.available + 1e-8 < financialSnapshot.baseAmount)
+        throw new ValidationError("Solde commission insuffisant pour ce retrait.");
+      const [created] = await Retrait.create([{
+        ...data, amount: transfer, currency, financialSnapshot,
+        financialFeeSnapshot: feeQuote ? { ...feeQuote, platformFeeBase: 0 } : undefined,
+        requestKeyHash, requestFingerprint: requestKeyHash ? requestFingerprint : undefined,
+        type: "cabunet", status: "PENDING",
+        soldeWalletAvant: balance.setting.convertFromBase(balance.available, currency),
+        payoutInitiationState: "starting", payoutInitiationAt: new Date(),
+      }], { session });
+      return { retrait: created, replayed: false };
     });
-    await retrait.save();
+    const retrait = reservation.retrait;
+    if (reservation.replayed)
+      return { success: ["ACCEPTED", "COMPLETED"].includes(retrait.status), data: { retrait, status: retrait.status, pawapayData: null } };
 
-    const { amount, methodPayment, correspondent, currency } = data;
-    const payoutResult = await cabupayPayoutService.initiatePayout({
-      amount: amount!.toString(),
-      currency: currency || "CDF",
-      phone: formatPhone(methodPayment?.number) || "",
-      correspondent: correspondent || "",
-      clientReference: retrait._id.toString(),
-    });
-
-    const status = payoutResult.data.pawaResponse?.status || payoutResult.data.status;
-
-    if (payoutResult.data.payoutId) {
-      retrait.payoutId = payoutResult.data.payoutId;
+    let payoutResult: any;
+    try {
+      payoutResult = await cabupayPayoutService.initiatePayout({
+        amount: String(retrait.amount), currency,
+        phone: formatPhone(data.methodPayment?.number) || "",
+        correspondent: data.correspondent || "",
+        clientReference: String(retrait._id),
+      });
+    } catch (error) {
+      await Retrait.updateOne({ _id: retrait._id, status: "PENDING", payoutInitiationState: "starting" }, {
+        $set: { payoutInitiationState: "unknown", updatedAt: new Date() },
+      });
+      throw error;
     }
 
-    if (status === "REJECTED") {
-      retrait.status = "REJECTED";
-      retrait.rejectReason =
-        payoutResult.data.pawaResponse?.failureReason?.failureMessage ||
-        "Retrait rejeté";
-    } else if (status === "DUPLICATE_IGNORED") {
-      retrait.status = "PENDING";
-      retrait.rejectReason = "Doublon ignoré";
-    } else if (status === "ACCEPTED") {
-      retrait.status = "ACCEPTED";
+    const providerData = payoutResult?.data?.pawaResponse || payoutResult?.data || {};
+    const status = String(payoutResult?.data?.status || providerData?.status || "").toUpperCase();
+    const payoutId = payoutResult?.data?.payoutId || providerData?.payoutId;
+    const amountMismatch = providerData?.amount !== undefined && Number(providerData.amount) !== Number(retrait.amount);
+    const currencyMismatch = providerData?.currency !== undefined && String(providerData.currency).toUpperCase() !== currency;
+    const definitiveFailure = (status === "REJECTED" && payoutResult?.data?.resolution === "initiation_rejected") ||
+      (status === "FAILED" && payoutResult?.data?.resolution === "provider_final");
+    const accepted = ["ACCEPTED", "PROCESSING", "ENQUEUED", "IN_RECONCILIATION", "COMPLETED"].includes(status) && payoutResult?.success !== false;
+    const fields: Record<string, any> = { updatedAt: new Date() };
+    if (payoutId) fields.payoutId = String(payoutId);
+    let unset: Record<string, 1> | undefined;
+    if (amountMismatch || currencyMismatch || (!accepted && !definitiveFailure)) {
+      fields.payoutInitiationState = "unknown";
+    } else if (definitiveFailure) {
+      fields.status = "REJECTED";
+      fields.rejectReason = providerData?.failureReason?.failureMessage || payoutResult?.message || "Retrait rejeté";
+      unset = { payoutInitiationState: 1 };
+    } else {
+      fields.status = "ACCEPTED";
+      fields.payoutInitiationState = "accepted";
     }
-
-    await retrait.save();
+    const update: any = { $set: fields };
+    if (unset) update.$unset = unset;
+    const updated = await Retrait.findOneAndUpdate({
+      _id: retrait._id, status: "PENDING", payoutInitiationState: "starting",
+    }, update, { returnDocument: "after" });
+    const current = updated || await Retrait.findById(retrait._id);
+    if (!current) throw new NotFoundError("Retrait Cabunet introuvable.");
+    if (amountMismatch || currencyMismatch) throw new ConflictError("Les données de montant ou de devise du payout doivent être rapprochées.");
+    if (!accepted && !definitiveFailure) throw new ConflictError("Le résultat du payout est incertain ; aucune nouvelle initiation ne sera faite automatiquement.");
 
     return {
-      success: status === "ACCEPTED",
+      success: current.status === "ACCEPTED" || current.status === "COMPLETED",
       data: {
-        retrait,
+        retrait: current,
         status,
         pawapayData: payoutResult.data.pawaResponse,
       },

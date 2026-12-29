@@ -2,18 +2,22 @@
 import { Request, Response } from "express";
 import { Setting } from "../../models/Setting";
 import { CurrencyService } from "../../services/metier/currencyService";
+import { Order } from "../../models/Order";
+import Retrait from "../../models/Retrait";
 
 const currencyService = new CurrencyService();
 
 export const getSettings = async (req: Request, res: Response) => {
   try {
     const setting = await Setting.getDefault();
+    const baseCurrencyLocked = !!setting.baseCurrencyLocked || !!(await Order.exists({})) || !!(await Retrait.exists({}));
     
     return res.status(200).json({
       success: true,
       data: {
         commissionRate: setting.commissionRate,
         baseCurrency: setting.baseCurrency,
+        baseCurrencyLocked,
         defaultDisplayCurrency: setting.defaultDisplayCurrency,
         exchangeRates: setting.exchangeRates,
         minWithdrawalAmount: setting.minWithdrawalAmount,
@@ -25,7 +29,7 @@ export const getSettings = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -57,7 +61,7 @@ export const updateCommission = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -93,7 +97,7 @@ export const updateExchangeRate = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -127,7 +131,7 @@ export const updateDefaultCurrency = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };
@@ -177,7 +181,7 @@ export const updateWithdrawalLimits = async (req: Request, res: Response) => {
   } catch (error: any) {
     return res.status(500).json({
       success: false,
-      message: error.message
+      message: "Impossible de traiter la demande pour le moment."
     });
   }
 };

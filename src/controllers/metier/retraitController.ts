@@ -1,10 +1,36 @@
+import { applyVerifiedWithdrawal } from "../../services/metier/withdrawalFinalization";
 // controllers/retraitController.ts
 import { Request, Response } from 'express';
+import mongoose from 'mongoose';
+import Retrait from '../../models/Retrait';
 import { retraitService } from '../../services/metier/retraitService';
 import { cabupayPayoutService } from '../../services/providers/cabupayPayoutService';
-import { walletService } from '../../services/metier/walletService';
-import { vendeurService } from '../../services/metier/vendeurService';
-import { cabupayWhatsappService } from '../../services/providers/cabupayWhatsappService';
+import { checkWithdrawal } from '../../services/metier/withdrawalReview';
+import { IRetrait } from '../../models/Retrait';
+
+function sellerWithdrawalView(retrait: IRetrait) {
+  const review = !!retrait.reconciliation?.reviewRequired || !retrait.financialSnapshot ||
+    ["unknown", "starting"].includes(retrait.payoutInitiationState || "");
+  const displayState = retrait.status === "COMPLETED" ? "completed" : retrait.status === "REJECTED" ? "failed" :
+    review ? "review" : retrait.status === "ACCEPTED" || retrait.payoutId ? "processing" : "approval";
+  return { _id: retrait._id, id: String(retrait._id), vendeurId: retrait.vendeurId, amount: retrait.amount, currency: retrait.currency,
+    type: retrait.type, methodPayment: retrait.methodPayment, status: retrait.status, displayState,
+    createdAt: retrait.createdAt, updatedAt: retrait.updatedAt, soldeWalletAvant: retrait.soldeWalletAvant,
+    soldeWalletApres: retrait.soldeWalletApres, soldeWalletAuMomentDemande: retrait.soldeWalletAuMomentDemande,
+    soldeWalletApresPrevu: retrait.soldeWalletApresPrevu };
+}
+
+export const checkRetraitStatus = async (req: Request, res: Response): Promise<Response> => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: "Référence invalide." });
+  try {
+    const retrait = await checkWithdrawal(req.params.id);
+    if (!retrait) return res.status(409).json({ success: false, message: "Consultation indisponible, déjà en cours ou référence externe absente." });
+    return res.json({ success: true, reconciliation: retrait.reconciliation,
+      message: "Consultation enregistrée. Un résultat vérifié peut mettre à jour le retrait existant." });
+  } catch {
+    return res.status(500).json({ success: false, message: "Impossible d’enregistrer la consultation." });
+  }
+};
 
 
 export const createRetrait = async (req: Request, res: Response): Promise<Response> => {
@@ -44,6 +70,8 @@ export const createRetrait = async (req: Request, res: Response): Promise<Respon
     if (!methodPayment || !methodPayment.type || !methodPayment.number || !methodPayment.intitule) {
       return res.status(400).json({ error: 'Les informations de paiement sont obligatoires' });
     }
+    if (typeof req.body.quoteId !== "string")
+      return res.status(409).json({ error: "Actualisez les conditions du retrait avant de confirmer." });
 
     const retrait = await retraitService.createRetrait({
       vendeurId,
@@ -53,7 +81,7 @@ export const createRetrait = async (req: Request, res: Response): Promise<Respon
       status: 'PENDING',
       correspondent,
       currency
-    });
+    }, req.body.quoteId, req.get("Idempotency-Key"), currentUser.userId, req.body.feeQuoteId);
 
 
     return res.status(201).json({
@@ -63,9 +91,9 @@ export const createRetrait = async (req: Request, res: Response): Promise<Respon
     });
 
   } catch (err: any) {
-    console.error('❌ Erreur createRetrait:', err.message || err);
-    return res.status(500).json({
-      error: err.message || 'Erreur lors de la création de la demande de retrait',
+    console.error('❌ Erreur createRetrait:', err?.name || 'Error');
+    return res.status(err.statusCode || 500).json({
+      error: err.statusCode && err.isOperational === true ? err.message : 'Erreur lors de la création de la demande de retrait',
     });
   }
 };
@@ -75,7 +103,10 @@ export const getRetraits = async (req: Request, res: Response): Promise<Response
     const { day, week, month, year, status, vendeurId, ...filters } = req.query;
     let query: any = { ...filters };
 
-    if (vendeurId) {
+    if (req.user?.role === "vendeur") query.vendeurId = req.user.userId;
+    else if (req.user?.role !== "admin" && !req.user?.impersonatedBy) return res.status(403).json({ error: "Accès refusé." });
+
+    if (vendeurId && (req.user?.role === "admin" || req.user?.impersonatedBy)) {
       query.vendeurId = vendeurId;
     }
 
@@ -112,9 +143,10 @@ export const getRetraits = async (req: Request, res: Response): Promise<Response
     }
 
     const retraits = await retraitService.getRetraits(query);
-    return res.json(retraits);
+    return res.json(req.user?.role === "vendeur" && !req.user?.impersonatedBy
+      ? retraits.map(sellerWithdrawalView) : retraits);
   } catch (err: any) {
-    console.error('❌ Erreur getRetraits:', err.message || err);
+    console.error('❌ Erreur getRetraits:', "Error");
     return res.status(500).json({ error: 'Erreur lors de la récupération des retraits' });
   }
 };
@@ -125,38 +157,59 @@ export const getRetraitById = async (req: Request, res: Response): Promise<Respo
     if (!retrait) {
       return res.status(404).json({ error: 'Retrait non trouvé' });
     }
-    return res.json(retrait);
+    const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+    if (!isAdmin && (req.user?.role !== "vendeur" || String(retrait.vendeurId) !== req.user?.userId)) {
+      return res.status(403).json({ error: "Accès refusé." });
+    }
+    return res.json(isAdmin ? retrait : sellerWithdrawalView(retrait));
   } catch (err: any) {
-    console.error('❌ Erreur getRetraitById:', err.message || err);
+    console.error('❌ Erreur getRetraitById:', "Error");
     return res.status(500).json({ error: 'Erreur lors de la récupération du retrait' });
   }
 };
 
 export const updateRetrait = async (req: Request, res: Response): Promise<Response> => {
   try {
-    const retrait = await retraitService.updateRetrait(req.params.id, {
-      ...req.body,
-      vendeur: req.body.vendeurId
-    });
+    const existing = await retraitService.getRetraitById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Retrait non trouvé' });
+    const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+    if (!isAdmin && (req.user?.role !== "vendeur" || String(existing.vendeurId) !== req.user?.userId || existing.status !== "PENDING")) {
+      return res.status(403).json({ error: "Accès refusé." });
+    }
+    const { quoteId, ...adminChanges } = req.body;
+    const changes = isAdmin ? adminChanges : {
+      amount: req.body.amount,
+      currency: req.body.currency,
+      methodPayment: req.body.methodPayment,
+      correspondent: req.body.correspondent,
+    };
+    const retrait = await retraitService.updateRetrait(req.params.id, changes, quoteId);
     if (!retrait) {
       return res.status(404).json({ error: 'Retrait non trouvé' });
     }
     return res.json(retrait);
   } catch (err: any) {
-    console.error('❌ Erreur updateRetrait:', err.message || err);
-    return res.status(500).json({ error: 'Erreur lors de la mise à jour du retrait' });
+    const status = err?.statusCode || 500;
+    console.error('❌ Erreur updateRetrait:', err?.name || 'Error');
+    return res.status(status).json({ error: status < 500 && err?.isOperational === true ? err.message : 'Erreur lors de la mise à jour du retrait' });
   }
 };
 
 export const deleteRetrait = async (req: Request, res: Response): Promise<Response> => {
   try {
+    const existing = await retraitService.getRetraitById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Retrait non trouvé' });
+    const isAdmin = req.user?.role === "admin" || !!req.user?.impersonatedBy;
+    if (!isAdmin && (req.user?.role !== "vendeur" || String(existing.vendeurId) !== req.user?.userId || existing.status !== "PENDING")) {
+      return res.status(403).json({ error: "Accès refusé." });
+    }
     const retrait = await retraitService.deleteRetrait(req.params.id);
     if (!retrait) {
-      return res.status(404).json({ error: 'Retrait non trouvé' });
+      return res.status(409).json({ error: 'Seule une demande en attente non initiée peut être supprimée.' });
     }
     return res.json({ message: 'Retrait supprimé avec succès' });
   } catch (err: any) {
-    console.error('❌ Erreur deleteRetrait:', err.message || err);
+    console.error('❌ Erreur deleteRetrait:', "Error");
     return res.status(500).json({ error: 'Erreur lors de la suppression du retrait' });
   }
 };
@@ -169,11 +222,11 @@ export const deleteManyRetraits = async (req: Request, res: Response): Promise<R
     }
     const result = await retraitService.deleteManyRetraits(ids);
     return res.status(200).json({
-      message: `${result.deletedCount} retraits supprimés`,
+      message: `${result.deletedCount} demandes en attente non initiées supprimées`,
       deletedCount: result.deletedCount
     });
   } catch (err: any) {
-    console.error('❌ Erreur deleteManyRetraits:', err.message || err);
+    console.error('❌ Erreur deleteManyRetraits:', "Error");
     return res.status(500).json({ error: 'Erreur lors de la suppression multiple' });
   }
 };
@@ -190,22 +243,23 @@ export const validateRetrait = async (req: Request, res: Response): Promise<Resp
       retrait
     });
   } catch (err: any) {
-    console.error('❌ Erreur validateRetrait:', err.message || err);
-    return res.status(500).json({ error: 'Erreur lors de la validation du retrait' });
+    console.error('❌ Erreur validateRetrait:', "Error");
+    return res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Erreur lors de la validation du retrait' });
   }
 };
 
 export const rejectRetrait = async (req: Request, res: Response): Promise<Response> => {
 
-  console.log(req.body)
   try {
     const { reason } = req.body;
     if (!reason) {
       return res.status(400).json({ error: 'Motif de rejet requis' });
     }
+    const existing = await retraitService.getRetraitById(req.params.id);
+    if (!existing) return res.status(404).json({ error: 'Retrait non trouvé' });
     const retrait = await retraitService.rejectRetrait(req.params.id, reason);
     if (!retrait) {
-      return res.status(404).json({ error: 'Retrait non trouvé' });
+      return res.status(409).json({ error: 'Une demande déjà engagée ne peut pas être rejetée manuellement.' });
     }
     return res.status(200).json({
       success: true,
@@ -213,8 +267,9 @@ export const rejectRetrait = async (req: Request, res: Response): Promise<Respon
       retrait
     });
   } catch (err: any) {
-    console.error('❌ Erreur rejectRetrait:', err.message || err);
-    return res.status(500).json({ error: 'Erreur lors du rejet du retrait' });
+    const status = err?.statusCode || 500;
+    console.error('❌ Erreur rejectRetrait:', err?.name || 'Error');
+    return res.status(status).json({ error: status < 500 && err?.isOperational === true ? err.message : 'Erreur lors du rejet du retrait' });
   }
 };
 
@@ -223,7 +278,7 @@ export const getTodayRetraits = async (req: Request, res: Response): Promise<Res
     const retraits = await retraitService.getTodayRetraits();
     return res.json(retraits);
   } catch (err: any) {
-    console.error('❌ Erreur getTodayRetraits:', err.message || err);
+    console.error('❌ Erreur getTodayRetraits:', "Error");
     return res.status(500).json({ error: 'Erreur lors de la récupération des retraits du jour' });
   }
 };
@@ -233,7 +288,7 @@ export const getRetraitsStats = async (req: Request, res: Response): Promise<Res
     const stats = await retraitService.getStats();
     return res.json(stats);
   } catch (err: any) {
-    console.error('❌ Erreur getRetraitsStats:', err.message || err);
+    console.error('❌ Erreur getRetraitsStats:', "Error");
     return res.status(500).json({ error: 'Erreur lors de la récupération des statistiques' });
   }
 };
@@ -271,6 +326,8 @@ export const createRetraitCabunet = async (req: Request, res: Response): Promise
       return res.status(400).json({ error: 'Les informations de paiement sont obligatoires' });
     }
 
+    const requestKey = req.get("Idempotency-Key");
+    if (!requestKey) return res.status(409).json({ error: "Une référence de retrait est requise." });
     const retraitProcessData = await retraitService.createRetraitCabunet({
       type: 'cabunet',
       amount,
@@ -278,7 +335,7 @@ export const createRetraitCabunet = async (req: Request, res: Response): Promise
       status: 'PENDING',
       correspondent,
       currency
-    });
+    }, requestKey, currentUser.userId, req.body.feeQuoteId);
 
 
     return res.status(201).json({
@@ -288,9 +345,10 @@ export const createRetraitCabunet = async (req: Request, res: Response): Promise
     });
 
   } catch (err: any) {
-    console.error('❌ Erreur createRetrait:', err.message || err);
-    return res.status(500).json({
-      error: err.message || 'Erreur lors de la création de la demande de retrait',
+    const status = Number.isInteger(err?.statusCode) ? err.statusCode : 500;
+    console.error('Erreur createRetrait:', err?.name || "Error");
+    return res.status(status).json({
+      error: status < 500 && err?.isOperational === true ? err.message : 'Erreur lors de l’initiation du retrait Cabunet',
     });
   }
 };
@@ -308,8 +366,8 @@ export const getPayoutDirect = async (req: Request, res: Response): Promise<Resp
     const result = await cabupayPayoutService.getPayoutDirect(payoutId);
     return res.status(200).json({ success: true, data: result });
   } catch (error: any) {
-    console.error('[Get Payout Direct Error]:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('[Get Payout Direct Error]:', error?.name || "Error");
+    return res.status(500).json({ success: false, error: 'Impossible de récupérer les informations du payout.' });
   }
 };
 
@@ -328,8 +386,8 @@ export const getPayout = async (req: Request, res: Response): Promise<Response> 
     const result = await cabupayPayoutService.getPayout(referenceOrId);
     return res.status(200).json({ success: true, data: result });
   } catch (error: any) {
-    console.error('[Get Payout Error]:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('[Get Payout Error]:', error?.name || "Error");
+    return res.status(500).json({ success: false, error: 'Impossible de récupérer les informations du retrait.' });
   }
 };
 
@@ -340,187 +398,22 @@ export const getPayout = async (req: Request, res: Response): Promise<Response> 
  */
 export const handlePayoutWebhook = async (req: Request, res: Response): Promise<void> => {
   try {
-    const signatureHeader = req.headers['x-gateway-signature'] as string;
-
-    const payload = cabupayPayoutService.handleWebhookNotification(req.body, signatureHeader);
-    const { payoutId, status, failureReason, providerTransactionId, clientReference } = payload;
-
-    // Chercher le retrait par clientReference ou payoutId
-    let retrait = null;
-
-    if (clientReference) {
-      retrait = await retraitService.getRetraitById(clientReference);
+    const p = req.body;
+    if (!p || !["provider_final", "initiation_rejected"].includes(p.resolution) ||
+      p.operation !== "payout" || p.applicationId !== (process.env.CABUPAY_APP_ID || "CABUNETS") ||
+      (p.resolution === "provider_final" && (p.amountSource !== "pawapay_status_matched" ||
+        p.providerStatus !== p.status || p.providerCurrency !== p.currency ||
+        !/^\d{1,18}(?:\.\d{1,4})?$/.test(String(p.providerAmount)) || Number(p.providerAmount) !== Number(p.amount))) ||
+      (p.resolution === "initiation_rejected" && (p.providerStatus !== "REJECTED" || p.status !== "FAILED" || p.amountSource !== "local_request"))) {
+      res.status(400).json({ success: false, error: "Preuve financière invalide." }); return;
     }
-
-    if (!retrait && payoutId) {
-      retrait = await retraitService.getByPayoutId(payoutId);
-    }
-
-    if (!retrait) {
-      console.error(`[Payout Webhook] Retrait introuvable: ${payoutId || clientReference}`);
-      res.status(200).json({ success: false, message: 'Retrait introuvable' });
-      return;
-    }
-
-    // Idempotence
-    const FINAL_STATUSES = ['COMPLETED', 'REJECTED'];
-    if (FINAL_STATUSES.includes(retrait.status)) {
-      console.log(`[Payout Webhook] Retrait ${retrait._id} déjà en statut final (${retrait.status}). Ignoré.`);
-      res.status(200).json({ success: true, message: 'Notification déjà traitée' });
-      return;
-    }
-
-    // ============================
-    // Mapping des statuts PawaPay vers vos statuts
-    // ============================
-    if (status === 'COMPLETED') {
-      retrait.status = 'COMPLETED';
-      retrait.validatedAt = new Date(); // ✅ date de validation
-
-      if (providerTransactionId) {
-        (retrait as any).providerTransactionId = providerTransactionId;
-      }
-      if (payoutId) {
-        (retrait as any).payoutId = payoutId;
-      }
-
-      // ✅ Calcul direct : soldeWalletApres = soldeWalletAvant - amount
-      if (retrait.soldeWalletAvant !== undefined) {
-        retrait.soldeWalletApres = retrait.soldeWalletAvant - retrait.amount;
-      } else {
-        console.warn(
-          `[Payout Webhook] ⚠️ soldeWalletAvant manquant pour ${retrait._id} — soldeWalletApres non calculé`
-        );
-      }
-
-      console.log(
-        `[Payout Webhook] Retrait ${retrait._id} — soldeWalletAvant: ${retrait.soldeWalletAvant}, soldeWalletApres (calculé): ${retrait.soldeWalletApres}`
-      );
-
-    } else if (status === 'FAILED') {
-      retrait.status = 'REJECTED';
-      retrait.rejectedAt = new Date(); // ✅ date de rejet
-
-      if (failureReason) {
-        if (typeof failureReason === 'object' && failureReason !== null && 'failureMessage' in failureReason) {
-          const code = (failureReason as any).failureCode || 'FAILED';
-          const msg = (failureReason as any).failureMessage;
-          retrait.rejectReason = `${code}: ${msg}`;
-        } else {
-          retrait.rejectReason = typeof failureReason === 'string'
-            ? failureReason
-            : JSON.stringify(failureReason);
-        }
-      } else {
-        retrait.rejectReason = 'Retrait échoué';
-      }
-
-      console.warn(`[Payout Webhook] Retrait ${retrait._id} rejeté:`, retrait.rejectReason);
-
-      // En cas d'échec, le solde n'a pas été débité → soldeWalletApres = soldeWalletAvant
-      if (retrait.soldeWalletAvant !== undefined) {
-        retrait.soldeWalletApres = retrait.soldeWalletAvant;
-      } else {
-        console.warn(
-          `[Payout Webhook] ⚠️ soldeWalletAvant manquant pour ${retrait._id} — soldeWalletApres non calculé (REJECTED)`
-        );
-      }
-    }
-
-    // ============================
-    // Sauvegarde principale (statut + soldes calculés + dates)
-    // ============================
-    await retrait.save();
-
-    // ============================
-    // Snapshot post-save : walletDisponible (audit / vérification)
-    // ============================
-    if (retrait.vendeurId) {
-      try {
-        const wallet = await walletService.getWalletDisponible(retrait.vendeurId.toString());
-        retrait.walletDisponible = wallet.totalInDisplay.wallet;
-
-        if (
-          status === 'COMPLETED' &&
-          retrait.walletDisponible !== retrait.soldeWalletApres
-        ) {
-          console.warn(
-            `[Payout Webhook] ⚠️ Écart détecté sur ${retrait._id}: ` +
-            `soldeWalletApres=${retrait.soldeWalletApres}, walletDisponible=${retrait.walletDisponible}, ` +
-            `delta=${(retrait.soldeWalletApres ?? 0) - retrait.walletDisponible}`
-          );
-        } else if (status === 'COMPLETED') {
-          console.log(
-            `[Payout Webhook] ✅ Solde cohérent pour ${retrait._id}: ${retrait.walletDisponible}`
-          );
-        }
-
-        await retrait.save(); // 2e save : uniquement pour walletDisponible
-      } catch (walletErr: any) {
-        console.error(
-          `[Payout Webhook] Impossible de renseigner walletDisponible pour ${retrait._id}:`,
-          walletErr.message || walletErr
-        );
-      }
-    }
-
-    // ============================
-    // Notification WhatsApp (COMPLETED)
-    // ============================
-    if (status === 'COMPLETED' && retrait.vendeurId) {
-      try {
-        const vendeur = await vendeurService.getVendeurById(retrait.vendeurId.toString());
-
-        if (vendeur?.whatsappNumber) {
-          await cabupayWhatsappService.notifyAnnonce({
-            whatsappNumber: vendeur.whatsappNumber,
-            title: "Retrait effectué",
-            body: `Votre retrait de ${retrait.amount} ${retrait.currency || 'CDF'} a été effectué avec succès. Nouveau solde : ${retrait.soldeWalletApres ?? 'N/A'} ${retrait.currency || 'CDF'}.`,
-          });
-        } else {
-          console.warn(
-            `[Payout Webhook] Aucun numéro WhatsApp pour le vendeur ${retrait.vendeurId}`
-          );
-        }
-      } catch (whatsappErr: any) {
-        console.error(
-          `[Payout Webhook] Échec notification WhatsApp pour le retrait ${retrait._id}:`,
-          whatsappErr.message || whatsappErr
-        );
-      }
-
-      console.log(`[Payout Webhook] Retrait ${retrait._id} complété`);
-    }
-
-    // ============================
-    // Notification WhatsApp (FAILED)
-    // ============================
-    if (status === 'FAILED' && retrait.vendeurId) {
-      try {
-        const vendeur = await vendeurService.getVendeurById(retrait.vendeurId.toString());
-
-        if (vendeur?.whatsappNumber) {
-          await cabupayWhatsappService.notifyAnnonce({
-            whatsappNumber: vendeur.whatsappNumber,
-            title: "Retrait échoué",
-            body: `Votre demande de retrait de ${retrait.amount} ${retrait.currency || 'CDF'} a échoué. Raison : ${retrait.rejectReason || 'inconnue'}.`,
-          });
-        }
-      } catch (whatsappErr: any) {
-        console.error(
-          `[Payout Webhook] Échec notification WhatsApp (échec) pour ${retrait._id}:`,
-          whatsappErr.message || whatsappErr
-        );
-      }
-    }
-
-    res.status(200).json({ success: true, message: 'Webhook traité' });
-
-  } catch (error: any) {
-    console.error('[Payout Webhook Error]:', error.message || error);
-    res.status(400).json({ success: false, error: error.message || 'Erreur lors du traitement' });
+    const code = await applyVerifiedWithdrawal(p);
+    res.status(code).json({ success: code === 200, message: code === 200 ? "Résultat enregistré." : "Rapprochement requis." });
+  } catch {
+    res.status(503).json({ success: false, error: "Traitement temporairement indisponible." });
   }
 };
+
 /**
  * POST /retraits/resend-callback
  * Demander à PawaPay de renvoyer le callback d'un retrait
@@ -541,9 +434,9 @@ export const resendPayoutCallback = async (req: Request, res: Response): Promise
       data,
     });
   } catch (err: any) {
-    console.error('❌ Erreur resendPayoutCallback:', err.message || err);
+    console.error('Erreur resendPayoutCallback:', err?.name || "Error");
     return res.status(500).json({
-      error: err.message || 'Erreur lors du renvoi du callback',
+      error: 'Erreur lors du renvoi du callback',
     });
   }
 };

@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { cabupayPaymentService } from '../../services/providers/cabupayPaymentService';
 import { applyOrderPayment } from "../../services/metier/orderPaymentLifecycle";
 import { Order } from '../../models/Order';
+import mongoose from "mongoose";
 
 /**
  * 1. Détection de l'opérateur (Correspondent) via le numéro de téléphone
@@ -17,8 +18,8 @@ export const predictCorrespondent = async (req: Request, res: Response): Promise
     const result = await cabupayPaymentService.predictCorrespondent(phoneNumber);
     return res.status(200).json(result);
   } catch (error: any) {
-    console.error('[Predict Correspondent Error]:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('[Predict Correspondent Error]:', error?.name || "Error");
+    return res.status(500).json({ success: false, error: 'Impossible de déterminer l’opérateur pour le moment.' });
   }
 };
 
@@ -28,22 +29,46 @@ export const predictCorrespondent = async (req: Request, res: Response): Promise
  */
 export const handleCabupayWebhook = async (req: Request, res: Response): Promise<void> => {
   try {
-    const signatureHeader = req.headers['x-gateway-signature'] as string;
 
     // Extraction et vérification de la signature
-    const payload = cabupayPaymentService.handleWebhookNotification(req.body, signatureHeader);
+    const payload = cabupayPaymentService.handleWebhookNotification(req.body);
     const { clientReference, depositId, status, providerTransactionId, failureReason } = payload;
 
     if (!["COMPLETED", "FAILED"].includes(status)) {
       res.status(400).json({ success: false, error: "Statut de paiement invalide." }); return;
     }
+    if (typeof clientReference !== "string" || !mongoose.isValidObjectId(clientReference) || typeof depositId !== "string" || !depositId.trim()) {
+      res.status(400).json({ success: false, error: "Référence de commande ou dépôt invalide." }); return;
+    }
     const existing = await Order.findById(clientReference);
-    if (!existing) { res.status(200).json({ success: false, message: "Commande introuvable" }); return; }
-    await applyOrderPayment(clientReference, status, { depositId, providerTransactionId, failureReason });
+    if (!existing) { res.status(503).json({ success: false, message: "Commande introuvable" }); return; }
+    if (existing.status !== "PENDING" && !(
+      status === "COMPLETED" && ["COMPLETED", "DELIVERED"].includes(existing.status) ||
+      status === "FAILED" && existing.status === "FAILED")) {
+      res.status(409).json({ success: false, error: "Résultat contradictoire pour cette commande." }); return;
+    }
+    if (existing.depositId && existing.depositId !== depositId) {
+      res.status(409).json({ success: false, error: "La référence du dépôt ne correspond pas à la commande." }); return;
+    }
+    if (payload.amount !== undefined && (!Number.isFinite(Number(payload.amount)) || Number(payload.amount) !== Number(existing.financialFeeSnapshot?.customerTotal ?? existing.price))) {
+      res.status(409).json({ success: false, error: "Le montant confirmé ne correspond pas à la commande." }); return;
+    }
+    if (payload.currency !== undefined && String(payload.currency).toUpperCase() !== existing.currency) {
+      res.status(409).json({ success: false, error: "La devise confirmée ne correspond pas à la commande." }); return;
+    }
+    const updated = await applyOrderPayment(clientReference, status, { depositId, providerTransactionId, failureReason });
+    if (!(status === "COMPLETED" ? ["COMPLETED", "DELIVERED"].includes(updated.status) : updated.status === "FAILED")) {
+      res.status(409).json({ success: false, error: "Résultat contradictoire pour cette commande." }); return;
+    }
     res.status(200).json({ success: true, message: 'Notification traitée' });
   } catch (error: any) {
-    console.error('[Cabupay Webhook Error]:', error.message || error);
-    res.status(error.statusCode ?? 400).json({ success: false, error: error.message || 'Erreur lors du traitement' });
+    const candidate = Number(error?.statusCode);
+    const status = Number.isInteger(candidate) && candidate >= 400 && candidate <= 599 ? candidate : 503;
+    console.error('[Cabupay Webhook Error]:', { status, errorType: error?.name || "Error" });
+    const message = status >= 400 && status < 500 && error?.isOperational === true
+      ? error.message
+      : 'Erreur lors du traitement';
+    res.status(status).json({ success: false, error: message });
   }
 };
 
@@ -61,8 +86,8 @@ export const getPaymentStatus = async (req: Request, res: Response): Promise<Res
     const transactionData = await cabupayPaymentService.getTransactionStatus(referenceOrId);
     return res.status(200).json({ success: true, data: transactionData });
   } catch (error: any) {
-    console.error('[Get Payment Status Error]:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('[Get Payment Status Error]:', error?.name || "Error");
+    return res.status(500).json({ success: false, error: 'Impossible de récupérer le statut du paiement.' });
   }
 };
 
@@ -81,7 +106,7 @@ export const getDeposit = async (req: Request, res: Response): Promise<Response>
     const deposit = await cabupayPaymentService.getDeposit(depositId);
     return res.status(200).json({ success: true, data: deposit });
   } catch (error: any) {
-    console.error('[Get Payment Status Error]:', error.message);
-    return res.status(500).json({ success: false, error: error.message });
+    console.error('[Get Deposit Error]:', error?.name || "Error");
+    return res.status(500).json({ success: false, error: 'Impossible de récupérer les informations du dépôt.' });
   }
 };

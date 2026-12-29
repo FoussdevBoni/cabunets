@@ -2,6 +2,9 @@ import affiliateAdminRoutes from "./metier/affiliateAdminRoutes";
 import rewardRuleRoutes from "./metier/rewardRuleRoutes";
 // routes/index.ts
 import { Router } from "express";
+import financialReconciliationRoutes from "./metier/financialReconciliationRoutes";
+import historicalFinanceRoutes from "./metier/historicalFinanceRoutes";
+import financialRefundRoutes from "./metier/financialRefundRoutes";
 
 import userRoutes from "./metier/userRoutes";
 import authRoute from "./metier/authRoutes";
@@ -37,6 +40,9 @@ router.use("/reclamations", reclamationRoutes);
 router.use("/settings", settingsRoutes);
 router.use("/wallet", walletRoutes);
 router.use("/admin", adminRoutes);
+router.use("/financial-reconciliation", financialReconciliationRoutes);
+router.use("/historical-finance", historicalFinanceRoutes);
+router.use("/refunds", financialRefundRoutes);
 router.use("/affiliate-admin", affiliateAdminRoutes);
 router.use("/stats", statsRoutes);
 router.use("/commissions", commissionRoutes);

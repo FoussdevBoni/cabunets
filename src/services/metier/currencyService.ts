@@ -1,5 +1,6 @@
 // services/CurrencyService.ts
 import { Setting, ISetting } from "../../models/Setting";
+import { HydratedDocument } from "mongoose";
 
 export interface IConvertedAmount {
   originalAmount: number;
@@ -11,14 +12,14 @@ export interface IConvertedAmount {
 }
 
 export class CurrencyService {
-  private settingCache: ISetting | null = null;
+  private settingCache: HydratedDocument<ISetting> | null = null;
   private lastCacheUpdate: Date | null = null;
   private CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
   /**
    * Récupère le setting avec cache
    */
-  async getSetting(): Promise<ISetting> {
+  async getSetting(): Promise<HydratedDocument<ISetting>> {
     const now = new Date();
     if (
       this.settingCache &&
@@ -118,16 +119,23 @@ export class CurrencyService {
    * Met à jour la devise de base
    */
   async updateBaseCurrency(currency: string, updatedBy?: string): Promise<ISetting> {
-    const setting = await this.getSetting();
-    setting.baseCurrency = currency.toUpperCase();
-    setting.updatedBy = updatedBy || "system";
-    await setting.save();
+    const { Order } = await import("../../models/Order");
+    const { default: Retrait } = await import("../../models/Retrait");
+    const setting = await Setting.getDefault();
+    if (setting.baseCurrency === currency.toUpperCase()) return setting;
+    if (await Order.exists({}) || await Retrait.exists({}))
+      throw new Error("La devise de base est verrouillée par les opérations financières.");
+    const updated = await Setting.findOneAndUpdate(
+      { _id: setting._id, baseCurrencyLocked: { $ne: true } },
+      { $set: { baseCurrency: currency.toUpperCase(), updatedBy: updatedBy || "system" } },
+      { returnDocument: "after", runValidators: true });
+    if (!updated) throw new Error("La devise de base est verrouillée par les opérations financières.");
     
     // Invalider le cache
     this.settingCache = null;
     this.lastCacheUpdate = null;
     
-    return setting;
+    return updated;
   }
 
   /**
