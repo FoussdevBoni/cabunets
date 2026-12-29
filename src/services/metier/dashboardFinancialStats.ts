@@ -55,6 +55,22 @@ export async function dashboardFinancialStats() {
         { $eq: [{ $dateTrunc: { date: "$saleDate", unit: "day", timezone } }, { $dateTrunc: { date: "$$NOW", unit: "day", timezone } }] },
         { $ne: ["$saleAmount", null] },
       ] }, 1, 0] } },
+      yesterdayOrders: { $sum: { $cond: [
+        { $eq: [{ $dateTrunc: { date: "$saleDate", unit: "day", timezone } }, { $dateSubtract: {
+          startDate: { $dateTrunc: { date: "$$NOW", unit: "day", timezone } }, unit: "day", amount: 1, timezone,
+        } }] }, 1, 0,
+      ] } },
+      yesterdaySales: { $sum: { $cond: [
+        { $eq: [{ $dateTrunc: { date: "$saleDate", unit: "day", timezone } }, { $dateSubtract: {
+          startDate: { $dateTrunc: { date: "$$NOW", unit: "day", timezone } }, unit: "day", amount: 1, timezone,
+        } }] }, "$saleAmount", 0,
+      ] } },
+      yesterdayAmountCount: { $sum: { $cond: [{ $and: [
+        { $eq: [{ $dateTrunc: { date: "$saleDate", unit: "day", timezone } }, { $dateSubtract: {
+          startDate: { $dateTrunc: { date: "$$NOW", unit: "day", timezone } }, unit: "day", amount: 1, timezone,
+        } }] },
+        { $ne: ["$saleAmount", null] },
+      ] }, 1, 0] } },
     } },
     { $sort: { "_id.month": -1, "_id.currency": 1 } },
   ], { maxTimeMS: 10000 });
@@ -75,6 +91,7 @@ export async function dashboardFinancialStats() {
     month: String(p._id.month), currency: String(p._id.currency), orders: p.orders,
     sales: p.amountCount ? String(p.sales) : null, todayOrders: p.todayOrders,
     todaySales: p.todayAmountCount ? String(p.todaySales) : null,
+    yesterdayOrders: p.yesterdayOrders, yesterdaySales: p.yesterdayAmountCount ? String(p.yesterdaySales) : null,
   })), currencies: rows.map(r => ({ currency: String(r._id), orders: r.orders,
     sales: r.saleCount ? String(r.sales) : null, salesCount: r.saleCount,
     commission: r.commissionCount ? String(r.commission) : null, commissionCount: r.commissionCount,
