@@ -23,6 +23,41 @@ export async function dashboardFinancialStats() {
       saleCount: { $sum: { $cond: [{ $ne: ["$sale", null] }, 1, 0] } } } },
     { $sort: { _id: 1 } },
   ], { maxTimeMS: 10000 });
+  // Sales are dated by delivery when recorded, with the payment or order date
+  // as a fallback for older orders. Keep each currency separate.
+  const timezone = "Africa/Porto-Novo";
+  const periods = await Order.aggregate([
+    { $match: { status: { $in: ["COMPLETED", "DELIVERED"] }, currency: { $in: ["XOF", "FCFA", "CDF", "USD"] } } },
+    { $set: {
+      saleDate: { $ifNull: ["$deliveredAt", { $ifNull: ["$paymentConfirmedAt", "$createdAt"] }] },
+      saleCurrency: { $cond: [{ $eq: ["$currency", "FCFA"] }, "XOF", "$currency"] },
+      saleAmount: decimal("$price"),
+    } },
+    { $match: { $expr: { $and: [
+      { $gte: ["$saleDate", { $dateSubtract: {
+        startDate: { $dateTrunc: { date: "$$NOW", unit: "month", timezone } },
+        unit: "month", amount: 5, timezone,
+      } }] },
+      { $lte: ["$saleDate", "$$NOW"] },
+    ] } } },
+    { $group: {
+      _id: { month: { $dateToString: { date: "$saleDate", format: "%Y-%m", timezone } }, currency: "$saleCurrency" },
+      orders: { $sum: 1 },
+      sales: { $sum: "$saleAmount" },
+      amountCount: { $sum: { $cond: [{ $ne: ["$saleAmount", null] }, 1, 0] } },
+      todayOrders: { $sum: { $cond: [
+        { $eq: [{ $dateTrunc: { date: "$saleDate", unit: "day", timezone } }, { $dateTrunc: { date: "$$NOW", unit: "day", timezone } }] }, 1, 0,
+      ] } },
+      todaySales: { $sum: { $cond: [
+        { $eq: [{ $dateTrunc: { date: "$saleDate", unit: "day", timezone } }, { $dateTrunc: { date: "$$NOW", unit: "day", timezone } }] }, "$saleAmount", 0,
+      ] } },
+      todayAmountCount: { $sum: { $cond: [{ $and: [
+        { $eq: [{ $dateTrunc: { date: "$saleDate", unit: "day", timezone } }, { $dateTrunc: { date: "$$NOW", unit: "day", timezone } }] },
+        { $ne: ["$saleAmount", null] },
+      ] }, 1, 0] } },
+    } },
+    { $sort: { "_id.month": -1, "_id.currency": 1 } },
+  ], { maxTimeMS: 10000 });
   let wallet: { currency: string; available: number; reservedWithdrawals: number; reservedRefunds: number } | null = null;
   try {
     const balance = await availableForReservation("cabunet");
@@ -31,7 +66,16 @@ export async function dashboardFinancialStats() {
   } catch (error) {
     if (!(error instanceof ConflictError)) throw error;
   }
-  return { observedAt: new Date(), wallet, currencies: rows.map(r => ({ currency: String(r._id), orders: r.orders,
+  const observedAt = new Date();
+  const currentMonth = new Intl.DateTimeFormat("en-CA", {
+    timeZone: timezone, year: "numeric", month: "2-digit",
+  }).formatToParts(observedAt);
+  const monthPart = (type: "year" | "month") => currentMonth.find(p => p.type === type)!.value;
+  return { observedAt, currentMonth: `${monthPart("year")}-${monthPart("month")}`, wallet, periods: periods.map(p => ({
+    month: String(p._id.month), currency: String(p._id.currency), orders: p.orders,
+    sales: p.amountCount ? String(p.sales) : null, todayOrders: p.todayOrders,
+    todaySales: p.todayAmountCount ? String(p.todaySales) : null,
+  })), currencies: rows.map(r => ({ currency: String(r._id), orders: r.orders,
     sales: r.saleCount ? String(r.sales) : null, salesCount: r.saleCount,
     commission: r.commissionCount ? String(r.commission) : null, commissionCount: r.commissionCount,
     estimatedFees: r.feeCount ? String(r.fee) : null, feeCount: r.feeCount,
