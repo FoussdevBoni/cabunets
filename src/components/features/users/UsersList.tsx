@@ -8,7 +8,7 @@ interface UsersListProps {
   onAction: (user: User) => void;
   onSelectUsers?: (selectedUsers: User[]) => void;
   selectable?: boolean;
-  selectActions?: SelectAction[];
+  selectActions?: SelectAction<User>[];
   onDelete?: (userId: string) => void;
 }
 

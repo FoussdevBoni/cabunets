@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../utils/errorDetails";
 // src/hooks/useReclamations.ts
 import { dataService, QueryFilters } from '../../services/dataService'
 import { useData } from '../data/useData'
@@ -14,7 +15,7 @@ export const reclamationsService = {
         token: string,
         reclamationId: string,
         statut: Reclamation['statut']
-    ): Promise<any> => {
+    ): Promise<unknown> => {
         try {
             const response = await axios.put(
                 `${API_URL}/reclamations/${reclamationId}/statut`,
@@ -27,16 +28,17 @@ export const reclamationsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[reclamationsService] Erreur updateStatut:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getTodayReclamations: async (token: string): Promise<any> => {
+    getTodayReclamations: async (token: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/reclamations/today`,
@@ -48,16 +50,17 @@ export const reclamationsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[reclamationsService] Erreur getTodayReclamations:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getReclamationsStats: async (token: string): Promise<any> => {
+    getReclamationsStats: async (token: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/reclamations/stats`,
@@ -69,16 +72,17 @@ export const reclamationsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[reclamationsService] Erreur getReclamationsStats:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getReclamationsByClient: async (token: string, clientId: string): Promise<any> => {
+    getReclamationsByClient: async (token: string, clientId: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/reclamations?clientId=${clientId}`,
@@ -90,16 +94,17 @@ export const reclamationsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[reclamationsService] Erreur getReclamationsByClient:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getReclamationsByStatut: async (token: string, statut: string): Promise<any> => {
+    getReclamationsByStatut: async (token: string, statut: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/reclamations?statut=${statut}`,
@@ -111,10 +116,11 @@ export const reclamationsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[reclamationsService] Erreur getReclamationsByStatut:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }

@@ -16,7 +16,7 @@ export interface User extends UserBase {
   isVerified?: boolean,
   isActive?: boolean
   profile: Profile;
-  impersonatedBy?: any;
+  impersonatedBy?: { adminId: string; adminUsername: string; adminEmail?: string };
   // 🆕 Suivi d'activité
   lastLoginAt?: string;
   loginCount: number;
@@ -39,9 +39,7 @@ export interface AuthResponse {
 }
 
 
-export interface CurrentUser extends User {
-
-}
+export type CurrentUser = User
 
 export interface Admin {
   nom: string,
@@ -116,6 +114,8 @@ export interface Order {
   vendeurName: string;
   vendeurPhone: string;
   paymentInitiationState?: "starting" | "accepted" | "unknown";
+    refundFinancialStatus?: "PARTIAL" | "FULL";
+    refundSeriesActive?: boolean;
   depositId?: string;             // Reference unique du paiement Cabupay
   providerTransactionId?: string; // ID transaction opérateur final
   failureReason?: string;         // Motif en cas d'échec du paiement

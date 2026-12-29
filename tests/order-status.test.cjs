@@ -10,7 +10,7 @@ function load(file) {
 }
 const policy = load("src/utils/orderStatus.ts");
 test("order lifecycle labels and eligible actions distinguish all six server statuses", () => {
-  const expected = [["PENDING", "En attente", true, true, false], ["COMPLETED", "Payée", false, false, true], ["DELIVERED", "Livrée", false, false, false], ["FAILED", "Échouée", false, true, false], ["CANCELLED", "Annulée", false, false, false], ["REFUNDED", "Remboursée", false, false, false]];
+  const expected = [["PENDING", "En attente", true, false, false], ["COMPLETED", "Payée", false, false, true], ["DELIVERED", "Livrée", false, false, false], ["FAILED", "Échouée", false, true, false], ["CANCELLED", "Annulée", false, false, false], ["REFUNDED", "Remboursée", false, false, false]];
   for (const [status, label, process, cancel, deliver] of expected) {
     assert.equal(policy.getOrderStatusLabel(status.toLowerCase()), label);
     assert.equal(policy.canProcessOrder(status), process);

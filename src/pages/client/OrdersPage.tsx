@@ -14,13 +14,15 @@ import {
     User,
     AlertCircle
 } from "lucide-react"
+import { Order } from "../../utils/database"
 import { formatDate } from "../../functions/formatDate"
+import RefundOrderPanel from "../../components/features/refunds/RefundOrderPanel"
 
 export default function ClientOrdersPage() {
     const { user } = useAuth()
     const [searchTerm, setSearchTerm] = useState("")
     const [statusFilter, setStatusFilter] = useState<string>("all")
-    const [selectedOrder, setSelectedOrder] = useState<any>(null)
+    const [selectedOrder, setSelectedOrder] = useState<Order | null>(null)
 
     // Récupération des commandes du client avec clientId
     const { data: orders, loading } = useOrders({
@@ -240,6 +242,8 @@ export default function ClientOrdersPage() {
                         </div>
 
                         <div className="p-4 overflow-y-auto space-y-4">
+                            {selectedOrder.id && <RefundOrderPanel orderId={selectedOrder.id}
+                                canRequest={["COMPLETED", "DELIVERED"].includes(selectedOrder.status)} />}
                             {/* Statut */}
                             <div className="flex items-center justify-between bg-gray-50 p-3 rounded-xl border">
                                 <div>

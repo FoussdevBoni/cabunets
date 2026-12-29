@@ -1,7 +1,7 @@
 // components/retraits/RetraitRow.tsx
 import { formatDate } from "../../../functions/formatDate";
 import TableRow from "../../ui/TableRow";
-import { Retrait } from "../../../types/Retrait";
+import { Retrait, withdrawalLabel } from "../../../types/Retrait";
 
 interface RetraitRowProps {
     retrait: Retrait;
@@ -24,14 +24,6 @@ export default function RetraitRow({
         if (normalized === "ACCEPTED") return "bg-blue-100 text-blue-800";
         if (normalized === "REJECTED") return "bg-red-100 text-red-800";
         return "bg-yellow-100 text-yellow-800";
-    };
-
-    const getStatusText = (status?: Retrait["status"]) => {
-        const normalized = status?.toUpperCase();
-        if (normalized === "COMPLETED") return "Complèté";
-        if (normalized === "ACCEPTED") return "Validé";
-        if (normalized === "REJECTED") return "Rejeté";
-        return "En attente";
     };
 
     return (
@@ -79,7 +71,7 @@ export default function RetraitRow({
 
             <td className="py-3 px-4">
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(retrait.status)}`}>
-                    {getStatusText(retrait.status)}
+                    {withdrawalLabel(retrait)}
                 </span>
             </td>
 

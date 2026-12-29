@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import useSettings from '../../../hooks/settings/useSettings';
+import TransactionFeeDrafts from '../../../components/features/settings/TransactionFeeDrafts';
+import FinancialFeePolicies from '../../../components/features/settings/FinancialFeePolicies';
+import FinancialFeeMonitoring from '../../../components/features/settings/FinancialFeeMonitoring';
 import {
     Save,
     RefreshCw,
@@ -32,7 +35,7 @@ export default function AdminSettingsPage() {
 
     useEffect(() => {
         getSettings();
-    }, []);
+    }, [getSettings]);
 
     useEffect(() => {
         if (settings) {
@@ -41,7 +44,7 @@ export default function AdminSettingsPage() {
             setMinWithdrawal(settings.minWithdrawalAmount);
             setMaxWithdrawal(settings.maxWithdrawalAmount);
             setExchangeRates(
-                settings.exchangeRates.map((r: any) => ({
+                settings.exchangeRates.map((r) => ({
                     currency: r.currency,
                     rate: r.rate
                 }))
@@ -145,6 +148,9 @@ export default function AdminSettingsPage() {
                     </div>
                 )}
 
+                <TransactionFeeDrafts />
+                <FinancialFeePolicies />
+                <FinancialFeeMonitoring />
                 {/* Commission */}
                 <div className="bg-white rounded-xl border p-6 mb-6">
                     <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
@@ -215,11 +221,19 @@ export default function AdminSettingsPage() {
                     </p>
                 </div>
 
+                <div className="bg-white rounded-xl border p-6 mb-6">
+                    <h2 className="text-lg font-bold text-gray-900 mb-2">Devise de base</h2>
+                    <p className="text-sm text-gray-600">
+                        {settings?.baseCurrency || 'Indisponible'} · {settings?.baseCurrencyLocked
+                            ? 'Verrouillée par les opérations financières existantes.'
+                            : 'Référence des calculs financiers. Verrouillée dès la première opération.'}
+                    </p>
+                </div>
                 {/* Taux de change */}
                 <div className="bg-white rounded-xl border p-6 mb-6">
                     <h2 className="text-lg font-bold text-gray-900 mb-4">Taux de change</h2>
                     <p className="text-sm text-gray-500 mb-4">
-                        Taux par rapport à la devise de base: {settings?.baseCurrency || 'USD'}
+                        Taux par rapport à la devise de base: {settings?.baseCurrency || 'Indisponible'}
                     </p>
                     <div className="space-y-3">
                         {exchangeRates.map((item) => (

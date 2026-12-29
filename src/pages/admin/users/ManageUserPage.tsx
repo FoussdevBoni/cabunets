@@ -55,7 +55,7 @@ export default function ManageUserPage() {
         alertError(result.message);
         setStarting(false);
       }
-    } catch (err) {
+    } catch {
       alertError("Erreur lors de l'activation");
       setStarting(false);
     }
@@ -72,7 +72,7 @@ export default function ManageUserPage() {
       } else {
         alertError(result.message);
       }
-    } catch (err) {
+    } catch {
       alertError("Erreur lors de l'arrêt");
     }
   };

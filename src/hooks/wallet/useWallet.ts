@@ -1,6 +1,9 @@
+import { getErrorDetails } from "../../utils/errorDetails";
 // hooks/useWallet.ts
 import { useState, useCallback, useEffect } from 'react';
 import { walletService } from '../../services/walletService';
+import useToken from '../auth/useToken';
+import { useAuth } from '../auth/useAuth';
 
 export interface IWalletInfo {
   vendeurId: string;
@@ -65,13 +68,15 @@ interface IUseWalletReturn {
   getPawaPayBalances: () => Promise<void>;
   getPawaPayBalancesByCountry: (country: string) => Promise<void>;
   getPawaPayBalanceByCurrency: (country: string, currency: string) => Promise<void>;
-  verifierRetrait: (vendeurId: string, amount: number, currency?: string) => Promise<any>;
-  getCAEvolution: (vendeurId: string, periode?: "day" | "week" | "month") => Promise<any>;
-  getHistoriqueRetraits: (vendeurId: string, limit?: number) => Promise<any>;
+  verifierRetrait: (vendeurId: string, amount: number, currency?: string) => Promise<unknown>;
+  getCAEvolution: (vendeurId: string, periode?: "day" | "week" | "month") => Promise<unknown>;
+  getHistoriqueRetraits: (vendeurId: string, limit?: number) => Promise<unknown>;
   clearError: () => void;
 }
 
 export default function useWallet(): IUseWalletReturn {
+  const { token } = useToken();
+  const { user } = useAuth();
   const [wallet, setWallet] = useState<IWalletInfo | null>(null);
   const [wallets, setWallets] = useState<IWalletInfo[]>([]);
   const [cabunetWallet, setCabunetWallet] = useState<ICabunetWallet | null>(null);
@@ -84,14 +89,16 @@ export default function useWallet(): IUseWalletReturn {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.getWallet(vendeurId);
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getWallet(vendeurId, token);
       setWallet(response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement du wallet');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement du wallet');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const getCabunetWallet = useCallback(async () => {
     setLoading(true);
@@ -99,118 +106,135 @@ export default function useWallet(): IUseWalletReturn {
 
     console.log("Je tourne bro")
     try {
-      const response = await walletService.getCabunetWallet();
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getCabunetWallet(token);
       setCabunetWallet(response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement du solde de commissions');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement du solde de commissions');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const getAllWallets = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.getAllWallets();
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getAllWallets(token);
       setWallets(response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des wallets');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement des wallets');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const getPawaPayBalances = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.getPawaPayBalances();
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getPawaPayBalances(token);
       setPawaPayBalances(response?.data?.data?.balances || []);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des soldes PawaPay');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement des soldes PawaPay');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const getPawaPayBalancesByCountry = useCallback(async (country: string) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.getPawaPayBalancesByCountry(country);
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getPawaPayBalancesByCountry(country, token);
       setPawaPayBalances(response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des soldes PawaPay');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement des soldes PawaPay');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const getPawaPayBalanceByCurrency = useCallback(async (country: string, currency: string) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.getPawaPayBalanceByCurrency(country, currency);
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getPawaPayBalanceByCurrency(country, currency, token);
       setPawaPayBalance(response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement du solde PawaPay');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement du solde PawaPay');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const verifierRetrait = useCallback(async (vendeurId: string, amount: number, currency: string = "CDF") => {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.verifierRetrait(vendeurId, amount, currency);
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.verifierRetrait(vendeurId, amount, token, currency);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors de la vérification du retrait');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors de la vérification du retrait');
       throw err;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const getCAEvolution = useCallback(async (vendeurId: string, periode: "day" | "week" | "month" = "month") => {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.getCAEvolution(vendeurId, periode);
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getCAEvolution(vendeurId, token, periode);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement de l\'évolution');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement de l\'évolution');
       throw err;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const getHistoriqueRetraits = useCallback(async (vendeurId: string, limit: number = 50) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await walletService.getHistoriqueRetraits(vendeurId, limit);
+      if (!token) throw new Error("Session expirée.");
+      const response = await walletService.getHistoriqueRetraits(vendeurId, token, limit);
       return response.data;
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement de l\'historique');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement de l\'historique');
       throw err;
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [token]);
 
   const clearError = useCallback(() => {
     setError(null);
   }, []);
 
   useEffect(() => {
+    if (user?.role !== "admin") return;
     getCabunetWallet();
     getPawaPayBalances();
     getAllWallets();
-  }, [getCabunetWallet, getAllWallets, getPawaPayBalances])
+  }, [user?.role, getCabunetWallet, getAllWallets, getPawaPayBalances])
 
   return {
     wallet,

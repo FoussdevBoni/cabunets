@@ -21,6 +21,8 @@ import NewRetraitPage from '../../pages/vendeur/retraits/NewRetraitPage';
 import RetraitDetailsPage from '../../pages/user/RetraitDetailsPage';
 import VendeurDetailsNav from './VendeurDetailsNav';
 import ManageUserPage from '../../pages/admin/users/ManageUserPage';
+import FinancialRefundsPage from '../../pages/admin/refunds/FinancialRefundsPage';
+import HistoricalFinancePage from '../../pages/admin/historical/HistoricalFinancePage';
 
 
 const MainRoutes = () => {
@@ -43,6 +45,8 @@ const MainRoutes = () => {
         <Route path="/settings" element={<AdminSettingsPage />} />
         <Route path="/wallets" element={<WalletsPage />} />
         <Route path="/retraits" element={<RetraitsPage />} />
+        <Route path="/remboursements" element={<FinancialRefundsPage />} />
+        <Route path="/soldes-historiques" element={<HistoricalFinancePage />} />
         <Route path="/retraits/details/:id" element={<RetraitDetailsPage />} />
         <Route path="/reclamations" element={<ReclamationsPage />} />
         <Route path="/reclamations/details/:id" element={<ReclamationsDetailsPage />} />

@@ -30,7 +30,7 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 }
 
-function ErrorFallback() {
+export function ErrorFallback() {
   const navigate = useNavigate()
 
   return (

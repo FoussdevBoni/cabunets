@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react"
+import { getErrorDetails } from "../../../utils/errorDetails";
+import React, { useState, useEffect, useCallback } from "react"
 import { useSearchParams, useNavigate } from "react-router-dom"
 import { 
   Search, 
@@ -40,7 +41,7 @@ export interface DepositData {
   customerMessage?: string;
   created?: string;
   failureReason?: FailureReason;
-  [key: string]: any; // Permet de capturer toute autre propriété dynamique du JSON
+  [key: string]: unknown; // Permet de capturer toute autre propriété dynamique du JSON
 }
 
 export interface DepositResponse {
@@ -63,7 +64,7 @@ export default function AdminDepositLookupPage() {
   // Token d'authentification
   const token = localStorage.getItem("token") || ""
 
-  const fetchDeposit = async (id: string) => {
+  const fetchDeposit = useCallback(async (id: string) => {
     const cleanId = id.trim()
     if (!cleanId) return
 
@@ -78,19 +79,20 @@ export default function AdminDepositLookupPage() {
       }
 
       setDepositResponse(response)
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
       console.error("Erreur fetch deposit admin:", err)
-      setError(err?.message || "Erreur lors de la récupération du dépôt.")
+      setError(requestErrorDetails?.message || "Erreur lors de la récupération du dépôt.")
     } finally {
       setLoading(false)
     }
-  }
+  }, [token]);
 
   useEffect(() => {
     if (initialDepositId) {
       fetchDeposit(initialDepositId)
     }
-  }, [initialDepositId])
+  }, [initialDepositId, fetchDeposit])
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault()

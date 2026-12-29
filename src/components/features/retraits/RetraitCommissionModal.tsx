@@ -1,5 +1,7 @@
 // components/features/retraits/RetraitCommissionModal.tsx
 import React, { useState, useEffect } from 'react';
+import { beginPlatformWithdrawal, finishPlatformWithdrawal, withFinancialAttempt } from '../../../utils/checkoutSession';
+import { useAuth } from '../../../hooks/auth/useAuth';
 import { AlertCircle, Banknote, Loader2, LogOut } from 'lucide-react';
 import { BaseRetrait } from '../../../types/Retrait';
 import BaseModal from '../../ui/Modal';
@@ -7,6 +9,7 @@ import { retraitsService } from '../../../hooks/retraits/useRetraits';
 import useToken from '../../../hooks/auth/useToken';
 import { alertError } from '../../../helpers/alertError';
 import { getPawapayError } from '../../../utils/getPawapayErrors';
+import { useFinancialFeeQuote } from '../../../hooks/useFinancialFeeQuote';
 
 
 export interface RetraitCommissionModalProps {
@@ -37,6 +40,7 @@ export default function RetraitCommissionModal({
     error = null,
 }: RetraitCommissionModalProps) {
     const [submitting, setSubmitting] = useState(false);
+    const { user } = useAuth();
     const [localError, setLocalError] = useState<string | null>(null);
     const { token } = useToken()
     const [formData, setFormData] = useState<BaseRetrait>({
@@ -52,6 +56,10 @@ export default function RetraitCommissionModal({
     });
 
     const [amountInput, setAmountInput] = useState<string>("");
+    const fees = useFinancialFeeQuote("/retraits/fee-quote", {
+        owner: "cabunet", currency: formData.currency, correspondent: formData.correspondent,
+        amount: Number(amountInput) || 0
+    }, isOpen && !!token && !!formData.correspondent, token);
 
     useEffect(() => {
         if (isOpen) {
@@ -71,18 +79,20 @@ export default function RetraitCommissionModal({
     if (!isOpen) return null;
 
     const numericMontant = Number(amountInput) || 0;
+    const maxAvailable = fees.maxRetirable ?? montantDisponible;
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setLocalError(null);
+        if (fees.loading || fees.error) { setLocalError(fees.error || "Vérification des frais en cours."); return; }
 
         if (numericMontant <= 0) {
             setLocalError('Le montant doit être supérieur à 0.');
             return;
         }
-        if (numericMontant > montantDisponible) {
+        if (numericMontant > maxAvailable) {
             setLocalError(
-                `Le montant ne peut pas dépasser ${montantDisponible.toLocaleString()} ${devise}.`
+                `Le montant ne peut pas dépasser ${maxAvailable.toLocaleString()} ${formData.currency}.`
             );
             return;
         }
@@ -97,30 +107,44 @@ export default function RetraitCommissionModal({
 
         try {
             setSubmitting(true);
-
-
-            const processData = await retraitsService.retirerCommission({
+            if (!user?.id) {
+                setLocalError("Reconnectez-vous avant de demander un retrait.");
+                return;
+            }
+            const signature = JSON.stringify([numericMontant, formData.currency, formData.methodPayment.type,
+                formData.methodPayment.number, formData.methodPayment.intitule, formData.correspondent]);
+            const attempt = beginPlatformWithdrawal(user.id, signature);
+            if (!attempt.ok) {
+                setLocalError(attempt.conflict
+                    ? "Une demande précédente doit être vérifiée avant de modifier le retrait."
+                    : "Le suivi du retrait est indisponible. Aucun retrait n’a été envoyé.");
+                return;
+            }
+            const processData = await withFinancialAttempt("platform", attempt.key, () => retraitsService.retirerCommission({
                 ...formData,
                 amount: numericMontant,
-            }, token)
-
-            console.log('data', processData)
+                feeQuoteId: fees.quote?.id,
+            }, token, attempt.key))
             const pawapayData = processData?.data?.pawapayData
 
             if (!processData.success) {
+                if (processData.data?.retrait?.status === "REJECTED") {
+                    finishPlatformWithdrawal(user.id, attempt.key);
+                }
 
                 const failureReason = pawapayData?.failureReason
                 const failureCode = failureReason?.failureCode
-                const message = getPawapayError(failureCode)
+                const message = getPawapayError(failureCode || "")
                 alertError(`${processData.message}: ${message}`)
                 return
             }
 
+            finishPlatformWithdrawal(user.id, attempt.key);
             await onSuccess()
 
             onClose();
-        } catch (err: any) {
-            setLocalError(err?.message || 'Une erreur est survenue.');
+        } catch (err: unknown) {
+            setLocalError(err instanceof Error ? err.message : 'Une erreur est survenue.');
         } finally {
             setSubmitting(false);
         }
@@ -136,7 +160,7 @@ export default function RetraitCommissionModal({
                     <p className="text-blue-800">
                         Commission disponible :{' '}
                         <span className="font-bold">
-                            {montantDisponible.toLocaleString()} {devise}
+                            {maxAvailable.toLocaleString()} {formData.currency}
                         </span>
                     </p>
                 </div>
@@ -184,11 +208,11 @@ export default function RetraitCommissionModal({
                     <div className="flex justify-end mt-1">
                         <button
                             type="button"
-                            onClick={() => setAmountInput(String(montantDisponible))}
+                            onClick={() => setAmountInput(String(maxAvailable))}
                             disabled={busy}
                             className="text-xs text-primary hover:underline disabled:opacity-50"
                         >
-                            Tout retirer ({montantDisponible.toLocaleString()} {devise})
+                            Tout retirer ({maxAvailable.toLocaleString()} {formData.currency})
                         </button>
                     </div>
                 </div>
@@ -240,6 +264,12 @@ export default function RetraitCommissionModal({
                 </div>
 
                 {/* Numéro */}
+                {fees.quote && <div className="text-sm text-gray-700">
+                    <p>Frais estimés {fees.quote.estimatedFee} {formData.currency}</p>
+                    <p>Montant transféré {fees.quote.transfer} {formData.currency}</p>
+                    <p>Débit Cabunets {fees.quote.walletDebit} {formData.currency}</p>
+                </div>}
+                {fees.error && <p role="alert" className="text-red-700">{fees.error}</p>}
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
                         Numéro
@@ -297,7 +327,7 @@ export default function RetraitCommissionModal({
                     </button>
                     <button
                         type="submit"
-                        disabled={busy || numericMontant <= 0}
+                        disabled={busy || numericMontant <= 0 || fees.loading || !!fees.error}
                         className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg hover:bg-primary/90 transition disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                         {busy ? (

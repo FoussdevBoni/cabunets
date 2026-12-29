@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 import { canProcessOrder, canCancelOrder } from "../../../utils/orderStatus";
 // pages/OrdersPage.tsx
 import { useState, useMemo, useEffect } from "react";
@@ -118,9 +119,10 @@ export default function OrdersPage() {
       setOrderToDelete(null);
       alertSuccess("Commande annulée ; historique conservé");
       await refresh();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(error);
-      alertError(error?.response?.data?.error || error?.response?.data?.message || "Annulation impossible. Actualisez la commande.");
+      alertError(requestErrorDetails?.response?.data?.error || requestErrorDetails?.response?.data?.message || "Annulation impossible. Actualisez la commande.");
     } finally {
       setIsDeleting(false);
     }

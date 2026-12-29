@@ -8,7 +8,7 @@ interface NotificationsListProps {
   onAction: (notification: Notification) => void;
   onSelectNotifications?: (selectedNotifications: Notification[]) => void;
   selectable?: boolean;
-  selectActions?: SelectAction[];
+  selectActions?: SelectAction<Notification>[];
 }
 
 export default function NotificationsList({

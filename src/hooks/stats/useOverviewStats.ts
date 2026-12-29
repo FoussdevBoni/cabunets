@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../utils/errorDetails";
 // hooks/stats/useOverviewStats.ts
 import { useCallback, useEffect, useState } from "react";
 import { statsService, AdminOverview, VendeurOverview } from "../../services/statsService";
@@ -19,8 +20,9 @@ export function useAdminOverview() {
     try {
       const res = await statsService.getAdminOverview(token);
       setData(res);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Erreur de chargement");
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails?.response?.data?.message || "Erreur de chargement");
     } finally {
       setLoading(false);
     }
@@ -49,8 +51,9 @@ export function useVendeurOverview() {
     try {
       const res = await statsService.getVendeurOverview(token);
       setData(res);
-    } catch (err: any) {
-      setError(err?.response?.data?.message || "Erreur de chargement");
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails?.response?.data?.message || "Erreur de chargement");
     } finally {
       setLoading(false);
     }

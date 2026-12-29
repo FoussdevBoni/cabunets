@@ -1,5 +1,4 @@
 // pages/user/NotificationsPage.tsx
-import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import PageLitLayout from '../../layouts/PageListLayout';
@@ -12,13 +11,10 @@ import { alertSuccess } from '../../helpers/alertError';
 export default function UserNotificationsPage() {
     const navigate = useNavigate();
     const { user } = useAuth();
-    const { notifications, loading, unreadCount, markAsRead, markAllAsRead, refresh } = useNotifications({
+    const { notifications, loading, unreadCount, markAsRead, markAllAsRead } = useNotifications({
         filters: { receiver: user?.id }
     });
 
-    useEffect(() => {
-        refresh();
-    }, []);
 
     const handleRead = async (id: string) => {
         await markAsRead(id);

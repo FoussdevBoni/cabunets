@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../utils/errorDetails";
 // services/statsService.ts
 import axios from "axios";
 import { API_URL } from "../utils/api";
@@ -86,10 +87,11 @@ export const statsService = {
         headers: { Authorization: `Bearer ${token}` },
       });
       return res.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[statsService] getAdminOverview error:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }
@@ -101,10 +103,11 @@ export const statsService = {
         headers: { Authorization: `Bearer ${token}` },
       });
       return res.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[statsService] getVendeurOverview error:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }

@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { X, DollarSign, Hash, Smartphone } from "lucide-react"
@@ -65,8 +66,9 @@ export default function OffreForm({
         createdAt: isUpdate ? initialData?.createdAt : new Date(),
         updatedAt: new Date()
       })
-    } catch (err: any) {
-      setError(err.message || "Une erreur est survenue")
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.response?.data.error || requestErrorDetails.message || "Une erreur est survenue")
     }
   }
 

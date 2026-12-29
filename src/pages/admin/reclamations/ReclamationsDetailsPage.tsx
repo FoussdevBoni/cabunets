@@ -1,25 +1,22 @@
-import { useEffect, useState } from 'react';
+import { Reclamation } from "../../../types/Reclamation";
+import { useEffect, useState , useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import useToken from '../../../hooks/auth/useToken';
 import { reclamationsService } from '../../../hooks/reclamations/useReclamations';
 import PageLitLayout from '../../../layouts/PageListLayout';
 import { X, ZoomIn } from 'lucide-react';
 import PageLayout from '../../../layouts/PageLayout';
+import { AttachmentImage } from "../../../components/features/reclamations/AttachmentImage";
 
 export default function ReclamationsDetailsPage() {
     const { id } = useParams();
     const { token } = useToken();
-    const [reclamation, setReclamation] = useState<any>(null);
+    const [reclamation, setReclamation] = useState<Reclamation | null>(null);
     const [loading, setLoading] = useState(true);
     const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (id && token) {
-            fetchReclamation();
-        }
-    }, [id, token]);
 
-    const fetchReclamation = async () => {
+    const fetchReclamation = useCallback(async () => {
         setLoading(true);
         try {
             const data = await reclamationsService.getById(id!, token);
@@ -29,7 +26,14 @@ export default function ReclamationsDetailsPage() {
         } finally {
             setLoading(false);
         }
-    };
+    }, [id, token]);
+
+    useEffect(() => {
+        if (id && token) {
+            fetchReclamation();
+        }
+    }, [id, token, fetchReclamation]);
+
 
     const getStatutColor = (statut: string) => {
         if (statut === "resolue") return "bg-green-100 text-green-800";
@@ -102,7 +106,7 @@ export default function ReclamationsDetailsPage() {
                             <div className="border-t border-gray-200 pt-4">
                                 <h3 className="text-sm font-medium text-gray-700 mb-2">Lié à</h3>
                                 <div className="space-y-1">
-                                    {reclamation.linkedEntities.map((entity: any, index: number) => (
+                                    {reclamation.linkedEntities.map((entity, index) => (
                                         <p key={index} className="text-gray-600 text-sm">
                                             {entity.type}: {entity.id}
                                         </p>
@@ -117,14 +121,19 @@ export default function ReclamationsDetailsPage() {
                                 <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
                                     {reclamation.attachements.map((url: string, index: number) => (
                                         <div key={index} className="relative group">
-                                            <img
-                                                src={url}
+                                            <AttachmentImage
+                                                id={`reclamation-image-${index}`}
+                                                reference={url}
+                                                token={token}
                                                 alt={`Image ${index + 1}`}
                                                 className="w-full h-24 object-cover rounded-lg border border-gray-200 cursor-pointer hover:opacity-90 transition"
-                                                onClick={() => setSelectedImage(url)}
+                                                onSelect={setSelectedImage}
                                             />
                                             <button
-                                                onClick={() => setSelectedImage(url)}
+                                                onClick={() => {
+                                                    const image = document.getElementById(`reclamation-image-${index}`) as HTMLImageElement | null;
+                                                    if (image?.getAttribute("src")) setSelectedImage(image.src);
+                                                }}
                                                 className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition bg-black/40 rounded-lg"
                                             >
                                                 <ZoomIn className="text-white" size={24} />

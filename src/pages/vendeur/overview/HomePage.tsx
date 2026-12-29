@@ -24,7 +24,7 @@ export default function OverviewPage() {
 
   useEffect(() => {
     if (user?.id) getWallet(user.id);
-  }, [user?.id]);
+  }, [user?.id, getWallet]);
 
   const quickLinks = [
     {

@@ -51,7 +51,7 @@ export default function ClientProfilePage() {
       })
       setCurrentAvatar(user.avatar || "")
     }
-  }, [user])
+  }, [user, profile?.whatsappNumber, profile?.rechargePhone, profile?.address])
 
   const handleAvatarClick = () => {
     fileInputRef.current?.click()
@@ -99,7 +99,8 @@ export default function ClientProfilePage() {
       
       const { avatar, username, profile } = updatedData
       
-      await authService.updateUser(token, user?.id!, { avatar, username }, profile)
+      if (!user.id) throw new Error("Identifiant utilisateur manquant");
+      await authService.updateUser(token, user.id, { avatar, username }, profile)
        refreshUser()
       setAvatarFile(null)
       setAvatarPreview("")

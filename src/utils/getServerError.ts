@@ -1,22 +1,11 @@
-export const getServerError = (error: any) => {
-    // Axios error
-    if (error?.response?.data) {
-        return error.response.data.message || error.response.data.error || "Une erreur est survenue";
-    }
+import { getErrorDetails } from "./errorDetails";
 
-     if (error?.data) {
-        return error.data.message || error.data.error || "Une erreur est survenue";
+export const getServerError = (error: unknown): string => {
+    const details = getErrorDetails(error);
+    if (details.response?.data) return details.response.data.message || details.response.data.error || "Une erreur est survenue";
+    if (error && typeof error === "object" && "data" in error) {
+        const data = getErrorDetails({ response: { data: error.data } }).response?.data;
+        return data?.message || data?.error || "Une erreur est survenue";
     }
-    
-    // Fetch error
-    if (error?.message) {
-        return error.message;
-    }
-    
-    // Generic error
-    if (typeof error === "string") {
-        return error;
-    }
-    
-    return "Une erreur inconnue est survenue";
+    return details.message || (typeof error === "string" ? error : "Une erreur inconnue est survenue");
 };

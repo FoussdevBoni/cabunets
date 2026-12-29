@@ -8,7 +8,7 @@ interface VendeursListProps {
   onAction: (vendeur: Vendeur) => void;
   onSelectVendeurs?: (selectedVendeurs: Vendeur[]) => void;
   selectable?: boolean;
-  selectActions?: SelectAction[];
+  selectActions?: SelectAction<Vendeur>[];
   onDelete?: (vendeurId: string) => void;
 }
 

@@ -1,12 +1,12 @@
 
-  export function getDataByDate(data: any, criterion?: 'week' | 'month' | 'day' | 'year'): [] {
+  export function getDataByDate<T extends { date: string | number }>(data: T[], criterion?: 'week' | 'month' | 'day' | 'year'): T[] {
     const now = new Date();
 
     if (!criterion) {
       return data
     }
      
-    return data.filter((item: any) => {
+return data.filter((item) => {
       const itemDate = new Date(item.date);
       const currentYear = now.getFullYear();
       const currentMonth = now.getMonth();
@@ -37,4 +37,4 @@
   }
   
   
-  
+

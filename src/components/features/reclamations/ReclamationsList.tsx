@@ -9,7 +9,7 @@ interface ReclamationsListProps {
   onAction: (reclamation: Reclamation) => void;
   onSelectReclamations?: (selectedReclamations: Reclamation[]) => void;
   selectable?: boolean;
-  selectActions?: SelectAction[];
+  selectActions?: SelectAction<Reclamation>[];
 }
 
 export default function ReclamationsList({

@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../utils/errorDetails";
 // src/helpers/alertModal.ts
 
 type ModalType = 'success' | 'error' | 'warning' | 'info';
@@ -212,12 +213,14 @@ export const alertInfo = (message: string, options?: ModalOptions) => {
 };
 
 // Remplacer la fonction native alert
+let originalNativeAlert: typeof window.alert | undefined;
 export const overrideNativeAlert = () => {
   // Sauvegarder l'alert original au cas où
   const originalAlert = window.alert;
+  originalNativeAlert ??= originalAlert;
   
   // Remplacer par notre fonction personnalisée
-  window.alert = (message?: any) => {
+  window.alert = (message?: unknown) => {
     customAlert(String(message || ''), 'info');
   };
   
@@ -231,9 +234,8 @@ export const restoreNativeAlert = (originalAlert?: typeof window.alert) => {
     window.alert = originalAlert;
   } else {
     // Restaurer l'alert original du navigateur
-    window.alert = (message?: any) => {
-      // @ts-ignore - fonction native
-      window.originalAlert?.(message);
+    window.alert = (message?: unknown) => {
+      if (originalNativeAlert) originalNativeAlert(String(message ?? ""));
     };
   }
 };
@@ -245,55 +247,27 @@ export const initCustomAlerts = () => {
 };
 
 // Tes fonctions existantes adaptées
-export const checkIdAlert = (data?: any) => {
-  if (!data?.id) {
+export const checkIdAlert = (data?: unknown) => {
+  if (!data || typeof data !== "object" || !("id" in data) || !data.id) {
     alertError("Une erreur s'est produite. Veuillez réessayer");
     return false;
   }
   return true;
 };
 
-export const alertServerError = (error: any, defaultMessage: string = "Une erreur est survenue"): string => {
+export const getErrorMessage = (error: unknown, defaultMessage = "Une erreur est survenue"): string => {
   console.error("Erreur détaillée:", error);
-  
-  let errorMessage = defaultMessage;
-  
-  if (error?.message) {
-    const parts = error.message.split(': ');
-    errorMessage = parts[parts.length - 1];
-  } 
-  else if (typeof error === 'string') {
-    errorMessage = error;
-  }
-  else if (error?.error) {
-    errorMessage = error.error;
-  }
-
-  else if ( error?.response?.data?.message) {
-
-  errorMessage =  error?.response?.data?.message
-  }
-
-
-  alertError(errorMessage);
-  return errorMessage;
+  const details = getErrorDetails(error);
+  if (details.message) return details.message.split(": ").at(-1) || defaultMessage;
+  if (typeof error === "string") return error;
+  return details.error || defaultMessage;
 };
 
-export const getErrorMessage = (error: any, defaultMessage: string = "Une erreur est survenue"): string => {
-  console.error("Erreur détaillée:", error);
-  
-  let errorMessage = defaultMessage;
-  
-  if (error?.message) {
-    const parts = error.message.split(': ');
-    errorMessage = parts[parts.length - 1];
-  } 
-  else if (typeof error === 'string') {
-    errorMessage = error;
-  }
-  else if (error?.error) {
-    errorMessage = error.error;
-  }
-  
-  return errorMessage;
+export const alertServerError = (error: unknown, defaultMessage = "Une erreur est survenue"): string => {
+  const details = getErrorDetails(error);
+  const message = details.message || typeof error === "string" || details.error
+    ? getErrorMessage(error, defaultMessage)
+    : details.response?.data.message || defaultMessage;
+  alertError(message);
+  return message;
 };

@@ -1,7 +1,7 @@
 import axios from "axios";
 import { API_URL } from "../utils/api";
 
-export interface QueryFilters { day?: boolean; week?: boolean; month?: boolean; year?: boolean; [key: string]: any; }
+export interface QueryFilters { day?: boolean; week?: boolean; month?: boolean; year?: boolean; [key: string]: unknown; }
 
 export const dataService = <T extends { id?: string }>(endpoint: string) => ({
   async create(data: Partial<T>, token?: string): Promise<T & { id: string }> {
@@ -12,7 +12,7 @@ export const dataService = <T extends { id?: string }>(endpoint: string) => ({
       const doc = res.data;
       return { ...doc, id: doc._id }; // transforme _id en id
     } catch (err) {
-      console.error(`Erreur création dans ${endpoint} :`, err);
+      console.error(`Erreur création dans ${endpoint} :`);
       throw err;
     }
   },
@@ -24,8 +24,8 @@ export const dataService = <T extends { id?: string }>(endpoint: string) => ({
       });
       const doc = res.data;
       return { ...doc, id: doc._id };
-    } catch (err) {
-      console.error(`Erreur getById dans ${endpoint} (${id}) :`, err);
+    } catch {
+      console.error(`Erreur getById dans ${endpoint} (${id}) :`);
       return null;
     }
   },
@@ -36,10 +36,10 @@ export const dataService = <T extends { id?: string }>(endpoint: string) => ({
         params: filters,
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
-      const docs = res.data;
-      return docs.map((doc: any) => ({ ...doc, id: doc._id })); // map pour transformer _id en id
-    } catch (err) {
-      console.error(`Erreur getAll dans ${endpoint} :`, err);
+      const docs: (T & { _id: string })[] = res.data;
+      return docs.map((doc) => ({ ...doc, id: doc._id })); // map pour transformer _id en id
+    } catch {
+      console.error(`Erreur getAll dans ${endpoint} :`);
       return [];
     }
   },
@@ -52,7 +52,7 @@ export const dataService = <T extends { id?: string }>(endpoint: string) => ({
       const doc = res.data;
       return { ...doc, id: doc._id };
     } catch (err) {
-      console.error(`Erreur update dans ${endpoint} (${id}) :`, err);
+      console.error(`Erreur update dans ${endpoint} (${id}) :`);
       throw err;
     }
   },
@@ -60,11 +60,11 @@ export const dataService = <T extends { id?: string }>(endpoint: string) => ({
   async updateMany(items: T[], newData: Partial<T>, token?: string): Promise<(T & { id: string })[]> {
     try {
       const updated = await Promise.all(
-        items.map((item: any) => this.update(item._id as string | number, newData, token))
+        items.map((item) => { const id = item.id ?? (item as T & { _id?: string })._id; if (!id) throw new Error("ID manquant pour update"); return this.update(id, newData, token); })
       );
       return updated;
     } catch (err) {
-      console.error(`Erreur updateMany dans ${endpoint} :`, err);
+      console.error(`Erreur updateMany dans ${endpoint} :`);
       throw err;
     }
   },
@@ -76,7 +76,7 @@ export const dataService = <T extends { id?: string }>(endpoint: string) => ({
       });
       return true;
     } catch (err) {
-      console.error(`Erreur delete dans ${endpoint} (${id}) :`, err);
+      console.error(`Erreur delete dans ${endpoint} (${id}) :`);
       throw err;
     }
   },

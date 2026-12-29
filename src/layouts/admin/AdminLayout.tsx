@@ -30,6 +30,8 @@ const menuItems = [
   { path: "reclamations", label: "Réclamations", icon: <MessageCircle className="h-5 w-5" /> },
   { path: "notifications", label: "Notifications", icon: <Bell className="h-5 w-5" /> },
   { path: "retraits", label: "Retraits", icon: <Outdent className="h-5 w-5" /> },
+  { path: "remboursements", label: "Remboursements", icon: <Wallet className="h-5 w-5" /> },
+  { path: "soldes-historiques", label: "Soldes historiques", icon: <Wallet className="h-5 w-5" /> },
   { path: "wallets", label: "Portefeuilles", icon: <Wallet className="h-5 w-5" /> },
   { path: "settings", label: "Paramètres", icon: <Settings className="h-5 w-5" /> },
 ]

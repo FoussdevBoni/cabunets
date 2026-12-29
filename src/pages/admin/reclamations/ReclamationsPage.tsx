@@ -112,7 +112,7 @@ export default function ReclamationsPage() {
       await reclamationsService.updateStatut(token, id, status);
       alertSuccess(`Réclamation ${status === 'en_cours' ? 'marquée en cours' : status === 'resolue' ? 'résolue' : 'rejetée'}`);
       await refresh();
-    } catch (error) {
+    } catch {
       alertError("Une erreur s'est produite");
     }
   };

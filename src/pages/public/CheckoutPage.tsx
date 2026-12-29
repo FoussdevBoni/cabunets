@@ -1,4 +1,5 @@
-import { readCheckoutDraft, writeCheckoutDraft, clearCheckoutDraft, createCheckoutKey, apiErrorMessage } from "../../utils/checkoutSession";
+import { getErrorDetails } from "../../utils/errorDetails";
+import { readCheckoutDraft, writeCheckoutDraft, clearCheckoutDraft, createCheckoutKey, apiErrorMessage, saveOrderTrackingKey, withFinancialAttempt } from "../../utils/checkoutSession";
 import { useState, useRef, useEffect } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import {
@@ -16,6 +17,7 @@ import { formatToRDCPhone } from "../../utils/formatRDCPhone"
 import { useAuth } from "../../hooks/auth/useAuth"
 import { orderService } from "../../services/orderService"
 import useToken from "../../hooks/auth/useToken"
+import { useFinancialFeeQuote } from "../../hooks/useFinancialFeeQuote"
 
 
 
@@ -53,12 +55,15 @@ export default function CheckoutPage() {
         writeCheckoutDraft({ offerId, form, currency, attempt: attempt.current, sessionNeeded, guest })
     }, [offerId, form, currency, sessionNeeded, guest])
     useEffect(() => {
-        if ((authError as any)?.response?.status === 401 && !guest) setSessionNeeded(true)
+    if (getErrorDetails(authError).response?.status === 401 && !guest) setSessionNeeded(true)
         if (token && user && !authError) { setSessionNeeded(false); setGuest(false) }
     }, [token, user, authError, guest])
 
     const { offre, offreLoading } = useOffre({ offreId: offerId! })
-    const { vendeur, vendeurLoading } = useVendeur({ vendeurId: offre?.vendeurId! })
+    const fees = useFinancialFeeQuote("/orders/fee-quote", {
+        offerId, currency, correspondent: form.correspondent, country: "COD"
+    }, !!offre && !!offerId && !!form.correspondent)
+    const { vendeur, vendeurLoading } = useVendeur({ vendeurId: offre?.vendeurId })
 
     if (offreLoading || vendeurLoading) {
         return (
@@ -119,12 +124,13 @@ export default function CheckoutPage() {
         busy.current = true
         setSubmitting(true)
         setCheckoutError("")
+        const wasUncertain = !!attempt.current.uncertain
 
         try {
             const cleanRechargePhone = formatToRDCPhone(form.rechargePhone)
             const cleanPaymentPhone = formatToRDCPhone(form.paymentPhone)
 
-            const newOrder: Partial<Order> = {
+            const newOrder: Partial<Order> & { feeQuoteId?: string } = {
                 phoneNumber: cleanRechargePhone,
                 paymentPhone: cleanPaymentPhone,
                 contactPhone: cleanRechargePhone,
@@ -140,6 +146,7 @@ export default function CheckoutPage() {
                 vendeurPhone: vendeur.whatsappNumber,
                 status: "PENDING"
             }
+            if (fees.quote) newOrder.feeQuoteId = fees.quote.id
 
             if (guest) delete newOrder.clientId
             const signature = JSON.stringify(newOrder)
@@ -148,35 +155,46 @@ export default function CheckoutPage() {
                 attempt.current = { key: createCheckoutKey() }
             }
             attempt.current.signature = signature
+            const previouslyUncertain = attempt.current.uncertain
             attempt.current.uncertain = true
-            writeCheckoutDraft({ offerId, form, currency, attempt: attempt.current, sessionNeeded, guest })
-            const data: any = await orderService.create(newOrder as Order, guest ? undefined : token, attempt.current.key)
+            if (!writeCheckoutDraft({ offerId, form, currency, attempt: attempt.current, sessionNeeded, guest })) {
+                attempt.current.uncertain = previouslyUncertain
+                throw new Error("Le suivi de la commande ne peut pas être enregistré. Aucun nouveau paiement n’a été envoyé.")
+            }
+            const key = attempt.current.key
+            const data = await withFinancialAttempt("checkout", key,
+                () => orderService.create(newOrder, guest ? undefined : token, key))
 
             if (data.success) {
                 if (!data.order?.id && !data.order?._id) throw new Error("La référence de commande manque. Ne relancez pas un paiement.")
+                saveOrderTrackingKey(String(data.order.id || data.order._id), attempt.current.key)
                 clearCheckoutDraft()
                 setShowConfirm(false)
                 navigate(`/order-pending?orderId=${data.order.id || data.order._id}`)
             }
 
-        } catch (error: any) {
-            console.error("Erreur:", error.response)
-            const knownOrder = error?.response?.data?.order
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
+            const knownOrder = requestErrorDetails?.response?.data?.order
             if (knownOrder?._id || knownOrder?.id) {
+                saveOrderTrackingKey(String(knownOrder.id || knownOrder._id), attempt.current.key)
                 clearCheckoutDraft()
                 navigate("/order-pending?orderId=" + (knownOrder.id || knownOrder._id))
-            } else if (error?.response?.status === 401) {
+            } else if (requestErrorDetails?.response?.status === 401) {
                 deleteToken(); setUser(null); setGuest(false); setSessionNeeded(true)
-                attempt.current.uncertain = false
+                attempt.current.uncertain = wasUncertain
                 setShowConfirm(false)
-                setCheckoutError(apiErrorMessage(error, "Votre session n’est plus valide. Reconnectez-vous ou continuez comme invité."))
+                setCheckoutError(wasUncertain
+                    ? "Une commande précédente doit être vérifiée. Reconnectez-vous avec le même compte."
+                    : apiErrorMessage(error, "Votre session n’est plus valide. Reconnectez-vous ou continuez comme invité."))
             } else {
-                if (error?.response?.status && error.response.status < 500 && error.response.status !== 409) attempt.current.uncertain = false
-                const message = apiErrorMessage(error, error?.message?.startsWith("Retrouvez") ? error.message : "Impossible de confirmer la commande. Votre saisie est conservée. Réessayez sans changer les informations pour retrouver le même paiement.")
+                if (!wasUncertain && requestErrorDetails?.response?.status && requestErrorDetails.response.status < 500 && requestErrorDetails.response.status !== 409) attempt.current.uncertain = false
+                const safeMessage = error instanceof Error && (requestErrorDetails.message.startsWith("Retrouvez") || requestErrorDetails.message.startsWith("Le suivi de la commande"))
+                const message = apiErrorMessage(error, safeMessage ? requestErrorDetails.message : "Impossible de confirmer la commande. Votre saisie est conservée. Réessayez sans changer les informations pour retrouver le même paiement.")
                 setCheckoutError(message)
                 alertError(message)
             }
-            writeCheckoutDraft({ offerId, form, currency, attempt: attempt.current, sessionNeeded: error?.response?.status === 401 || sessionNeeded, guest: error?.response?.status === 401 ? false : guest })
+            writeCheckoutDraft({ offerId, form, currency, attempt: attempt.current, sessionNeeded: requestErrorDetails?.response?.status === 401 || sessionNeeded, guest: requestErrorDetails?.response?.status === 401 ? false : guest })
         } finally {
             busy.current = false
             setSubmitting(false)
@@ -364,10 +382,14 @@ export default function CheckoutPage() {
                                         <span className="font-bold">{selectedProviderLabel}</span>
                                     </div>
                                     <div className="border-t pt-4">
+                                        {fees.quote && <div className="space-y-1 text-sm text-gray-600">
+                                            <p>Prix du forfait {totalPrice} {currency}</p>
+                                            <p>Frais estimés à votre charge {fees.quote.parts.client} {currency}</p>
+                                        </div>}
                                         <div className="flex justify-between items-center">
                                             <span className="text-lg font-medium text-gray-900">Total à payer:</span>
                                             <span className="text-2xl font-bold text-primary">
-                                                {totalPrice} {currency}
+                                                {fees.quote?.customerTotal ?? totalPrice} {currency}
                                             </span>
                                         </div>
                                     </div>
@@ -375,11 +397,12 @@ export default function CheckoutPage() {
 
                                 <button
                                     onClick={handleSubmit}
-                                    disabled={submitting || sessionNeeded}
+                                    disabled={submitting || sessionNeeded || fees.loading || !!fees.error}
                                     className="w-full bg-primary text-white py-3 rounded-lg font-medium hover:bg-primary/90 transition disabled:opacity-50 text-lg"
                                 >
                                     {submitting ? "Envoi en cours..." : "Continuer"}
                                 </button>
+                                {fees.error && <p role="alert" className="text-sm text-red-700">{fees.error} <button onClick={fees.refresh} className="underline">Réessayer</button></p>}
                             </div>
                         </div>
                     </div>
@@ -401,6 +424,10 @@ export default function CheckoutPage() {
                         </div>
 
                         <div className="bg-gray-50 rounded-lg p-4 mb-6 space-y-3">
+                            {fees.quote && <div className="text-sm text-gray-600">
+                                <p>Prix du forfait {totalPrice} {currency}</p>
+                                <p>Frais estimés à votre charge {fees.quote.parts.client} {currency}</p>
+                            </div>}
                             <div className="flex justify-between">
                                 <span className="text-gray-600">N° à recharger:</span>
                                 <span className="font-medium">{formatToRDCPhone(form.rechargePhone.replace(/\D/g, ""))}</span>
@@ -416,7 +443,7 @@ export default function CheckoutPage() {
                             <div className="flex justify-between pt-3 border-t">
                                 <span className="text-gray-900 font-medium">Total:</span>
                                 <span className="font-bold text-primary">
-                                    {totalPrice} {currency}
+                                    {fees.quote?.customerTotal ?? totalPrice} {currency}
                                 </span>
                             </div>
                         </div>
@@ -425,7 +452,7 @@ export default function CheckoutPage() {
                             <button
                                 onClick={() => setShowConfirm(false)}
                                 className="flex-1 py-3 border border-gray-300 rounded-lg font-medium hover:bg-gray-50 transition"
-                                disabled={submitting || sessionNeeded}
+                                disabled={submitting || sessionNeeded || fees.loading || !!fees.error}
                             >
                                 Annuler
                             </button>

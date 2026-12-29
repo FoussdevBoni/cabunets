@@ -11,7 +11,7 @@ export default function OffresPage() {
   const vendeurId = searchParams.get("vendeur")
   const navigate = useNavigate()
 
-  const { data: offres, loading } = useOffres({ filters: { network: network || undefined } })
+  const { data: offres, loading } = useOffres({ filters: { network: network || undefined, vendeurId: vendeurId || undefined } })
   const { vendeur } = useVendeur({ vendeurId: vendeurId! })
   
   const [searchTerm, setSearchTerm] = useState("")

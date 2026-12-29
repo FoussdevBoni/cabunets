@@ -9,8 +9,8 @@ import ImpersonationBanner from "../components/features/admin/ImpersonationBanne
 export interface NavItem {
   id: string;
   title: string;
-  icon: React.ComponentType<any>;
-  iconActive: React.ComponentType<any>;
+  icon: React.ComponentType<{ className?: string }>;
+  iconActive: React.ComponentType<{ className?: string }>;
   route: string;
 }
 

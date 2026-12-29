@@ -1,5 +1,5 @@
 // pages/RetraitDetailsPage.tsx
-import { useEffect, useState } from "react";
+import { useEffect, useState , useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Wallet,
@@ -21,7 +21,7 @@ import {
 import useToken from "../../hooks/auth/useToken";
 import { retraitsService } from "../../hooks/retraits/useRetraits";
 import { alertSuccess, alertError, getErrorMessage } from "../../helpers/alertError";
-import { Retrait } from "../../types/Retrait";
+import { Retrait, withdrawalLabel } from "../../types/Retrait";
 import MenuModal, { Menu } from "../../components/ui/MenuModal";
 import PageLayout from "../../layouts/PageLayout";
 import { useAuth } from "../../hooks/auth/useAuth";
@@ -40,25 +40,42 @@ export default function RetraitDetailsPage() {
 
   const isAdmin = user?.role === "admin";
 
-  // Charger le retrait
-  useEffect(() => {
-    if (id) {
-      loadRetrait();
+  const handleCheckStatus = async () => {
+    if (!retrait) return;
+    setIsProcessing(true);
+    try {
+      await retraitsService.checkStatus(token, retrait.id || retrait._id || "");
+      await loadRetrait();
+      alertSuccess("Consultation enregistrée. Le retrait a été synchronisé si son résultat a été vérifié.");
+    } catch (error) {
+      alertError(getErrorMessage(error) || "Consultation indisponible.");
+    } finally {
+      setIsProcessing(false);
+      setShowActions(false);
     }
-  }, [id]);
+  };
 
-  const loadRetrait = async () => {
+  // Charger le retrait
+
+  const loadRetrait = useCallback(async () => {
     setLoading(true);
     try {
       const data = await retraitsService.getById(id!, token);
       setRetrait(data);
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Impossible de charger le retrait");
       navigate("/vendeur/retraits");
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, token, navigate]);
+
+  useEffect(() => {
+    if (id) {
+      loadRetrait();
+    }
+  }, [id, loadRetrait]);
+
 
   const handleCopy = (text: string) => {
     navigator.clipboard.writeText(text);
@@ -81,7 +98,7 @@ export default function RetraitDetailsPage() {
       } else {
         alertError(response.message || "Erreur lors de la validation");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Erreur lors de la validation");
     } finally {
       setIsProcessing(false);
@@ -107,7 +124,7 @@ export default function RetraitDetailsPage() {
       } else {
         alertError(response.message || "Erreur lors du rejet");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Erreur lors du rejet");
     } finally {
       setIsProcessing(false);
@@ -135,7 +152,7 @@ export default function RetraitDetailsPage() {
       } else {
         alertError(response.message || "Erreur lors du renvoi du callback");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Erreur lors du renvoi du callback");
     } finally {
       setIsProcessing(false);
@@ -149,27 +166,27 @@ export default function RetraitDetailsPage() {
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
             <Clock size={14} />
-            En attente
+            {retrait ? withdrawalLabel(retrait) : "En attente"}
           </span>
         );
       case "COMPLETED":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
             <CheckCircle size={14} />
-            Validé
+            {retrait ? withdrawalLabel(retrait) : "Retrait réussi"}
           </span>
         );
       case "REJECTED":
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-red-100 text-red-700">
             <XCircle size={14} />
-            Rejeté
+            {retrait ? withdrawalLabel(retrait) : "Retrait rejeté"}
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-            {status || "Inconnu"}
+            {retrait ? withdrawalLabel(retrait) : "À vérifier"}
           </span>
         );
     }
@@ -179,8 +196,12 @@ export default function RetraitDetailsPage() {
     if (!retrait) return [];
     const actions: Menu[] = [];
     const status = retrait.status?.toUpperCase();
+    if (isAdmin && (retrait.payoutId || retrait.payoutInitiationState) && (status === "PENDING" || status === "ACCEPTED")) {
+      actions.push({ label: "Consulter le transfert existant", icon: RefreshCw,
+        onClick: handleCheckStatus, disabled: isProcessing });
+    }
 
-    if (status === "PENDING") {
+    if (isAdmin && status === "PENDING" && !retrait.payoutInitiationState && !retrait.payoutId && retrait.financialSnapshot) {
       actions.push({
         label: "Valider",
         icon: CheckCircle,
@@ -195,7 +216,7 @@ export default function RetraitDetailsPage() {
       });
     }
 
-    if (retrait.payoutId && status === "PENDING") {
+    if (isAdmin && retrait.payoutId && status === "PENDING") {
       actions.push({
         label: "Renvoyer le callback",
         icon: RefreshCw,
@@ -252,7 +273,7 @@ export default function RetraitDetailsPage() {
     retrait.soldeWalletAvant !== undefined && retrait.soldeWalletAvant !== null;
   const hasSoldeWalletApres =
     retrait.soldeWalletApres !== undefined && retrait.soldeWalletApres !== null;
-  const currency = (retrait as any).currency || "CDF";
+  const currency = retrait.currency || "CDF";
 
   const soldeDelta =
     hasSoldeWalletAvant && hasSoldeWalletApres
@@ -298,6 +319,26 @@ export default function RetraitDetailsPage() {
           </div>
 
           {/* Montant */}
+          {isAdmin && (
+            <div className="p-6 border-b border-gray-200 text-sm space-y-1">
+              <h2 className="font-semibold">Suivi du transfert</h2>
+              <p>Statut interne : {retrait.status || "Inconnu"}</p>
+              <p>Montant réservé à l’origine : {retrait.financialSnapshot
+                ? `${retrait.financialSnapshot.baseAmount} ${retrait.financialSnapshot.baseCurrency}` : "Rapprochement requis"}</p>
+              <p>Référence : {retrait.payoutId || "Non disponible"}</p>
+              <p>Dernière consultation : {retrait.reconciliation?.lastCheckedAt
+                ? formatDate(retrait.reconciliation.lastCheckedAt) : "Aucune"}</p>
+              <p>Tentatives : {retrait.reconciliation?.attempts || 0}</p>
+              <p>Observation : {retrait.reconciliation?.lastCheckResult || "Aucune"}</p>
+              <p>Motif : {retrait.reconciliation?.reviewReason ||
+                (retrait.reconciliation?.reviewRequired ? "Consultation à confirmer" :
+                (retrait.payoutInitiationState === "unknown" ? "Résultat incertain" :
+                 retrait.payoutInitiationState === "starting" ? "Initiation interrompue ou en cours" : "—"))}</p>
+              {retrait.reconciliation?.reviewRequired && <p>Intervention humaine requise.</p>}
+              {retrait.payoutId && ["PENDING", "ACCEPTED"].includes(retrait.status || "") &&
+                <button className="underline" disabled={isProcessing} onClick={handleCheckStatus}>Consulter le transfert existant</button>}
+            </div>
+          )}
           <div className="p-6 border-b border-gray-200">
             <div className="flex items-center gap-4">
               <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center">
@@ -340,7 +381,7 @@ export default function RetraitDetailsPage() {
               </div>
 
               {/* Correspondant (admin uniquement) */}
-              {isAdmin && (retrait as any).correspondent && (
+              {isAdmin && retrait.correspondent && (
                 <div className="flex items-start gap-3">
                   <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
                     <Smartphone className="h-5 w-5 text-gray-600" />
@@ -348,7 +389,7 @@ export default function RetraitDetailsPage() {
                   <div>
                     <p className="text-xs text-gray-500">Opérateur</p>
                     <p className="text-sm font-medium text-gray-900">
-                      {(retrait as any).correspondent}
+                      {retrait.correspondent}
                     </p>
                   </div>
                 </div>
@@ -409,8 +450,19 @@ export default function RetraitDetailsPage() {
             </div>
           </div>
 
+          {isAdmin && retrait.reconciliation && (
+            <div className="p-6 border-b border-gray-200">
+              <h2 className="text-lg font-semibold text-gray-900 mb-4">Suivi du retrait</h2>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm text-gray-700">
+                <p>Dernière vérification réussie · {retrait.reconciliation.lastVerifiedAt ? new Date(retrait.reconciliation.lastVerifiedAt).toLocaleString() : "—"}</p>
+                <p>Dernière tentative · {retrait.reconciliation.lastCheckedAt ? new Date(retrait.reconciliation.lastCheckedAt).toLocaleString() : "—"}</p>
+                <p>Résultat · {retrait.reconciliation.lastCheckResult || "—"}</p>
+                <p>Motif de vérification · {retrait.reconciliation.reviewReason || "—"}</p>
+              </div>
+            </div>
+          )}
           {/* Informations PawaPay (admin uniquement) */}
-          {isAdmin && (retrait as any).payoutId && (
+          {isAdmin && retrait.payoutId && (
             <div className="p-6 border-b border-gray-200">
               <h2 className="text-lg font-semibold text-gray-900 mb-4">
                 Informations PawaPay
@@ -425,10 +477,10 @@ export default function RetraitDetailsPage() {
                     <p className="text-xs text-gray-500">Payout ID</p>
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-medium text-gray-900 font-mono break-all">
-                        {(retrait as any).payoutId}
+                        {retrait.payoutId}
                       </p>
                       <button
-                        onClick={() => handleCopy((retrait as any).payoutId)}
+                        onClick={() => handleCopy(retrait.payoutId || "")}
                         className="text-gray-400 hover:text-primary transition flex-shrink-0"
                         title="Copier"
                       >
@@ -438,7 +490,7 @@ export default function RetraitDetailsPage() {
                   </div>
                 </div>
 
-                {(retrait as any).providerTransactionId && (
+                {retrait.providerTransactionId && (
                   <div className="flex items-start gap-3">
                     <div className="h-10 w-10 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
                       <Hash className="h-5 w-5 text-gray-600" />
@@ -448,7 +500,7 @@ export default function RetraitDetailsPage() {
                         Transaction opérateur
                       </p>
                       <p className="text-sm font-medium text-gray-900 font-mono break-all">
-                        {(retrait as any).providerTransactionId}
+                        {retrait.providerTransactionId}
                       </p>
                     </div>
                   </div>
@@ -570,7 +622,7 @@ export default function RetraitDetailsPage() {
                       Motif du rejet
                     </p>
                     <p className="text-sm text-red-600 mt-1">
-                      {retrait.rejectReason}
+                      {isAdmin ? retrait.rejectReason : "Votre retrait a été rejeté. Contactez le support pour plus d’informations."}
                     </p>
                   </div>
                 </div>

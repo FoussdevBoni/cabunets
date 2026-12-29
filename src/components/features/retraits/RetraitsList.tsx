@@ -8,7 +8,7 @@ interface RetraitsListProps {
     onAction: (retrait: Retrait) => void;
     onSelectRetraits?: (selectedRetraits: Retrait[]) => void;
     selectable?: boolean;
-    selectActions?: SelectAction[];
+    selectActions?: SelectAction<Retrait>[];
 }
 
 export default function RetraitsList({

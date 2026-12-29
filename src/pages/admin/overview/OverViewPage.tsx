@@ -6,6 +6,7 @@ import {
   UserPlus, ArrowRight,
 } from "lucide-react";
 import { useAdminOverview } from "../../../hooks/stats/useOverviewStats";
+import DashboardFinancialSummary from "../../../components/admin/DashboardFinancialSummary";
 
 export default function AdminOverviewPage() {
   const navigate = useNavigate();
@@ -35,22 +36,8 @@ export default function AdminOverviewPage() {
 
   const {
     users, totalOffres, totalVendeurs, orders, networks,
-    monthly, dailyRevenue, dailySignups, registrations, topUsers,
+    dailySignups, registrations, topUsers,
   } = data;
-
-  // Helper : "phrase simple" pour une variation
-
-  // Helper : décrire le revenu du jour en phrase
-  const describeTodayRevenue = () => {
-    const today = dailyRevenue.today;
-    const yesterday = dailyRevenue.yesterday;
-
-    if (today === 0 && yesterday === 0) return "Aucune vente enregistrée aujourd'hui.";
-    if (today === 0) return "Aucune vente aujourd'hui. Hier il y avait des ventes.";
-    if (today > yesterday) return `Aujourd'hui, meilleures ventes qu'hier 🎉`;
-    if (today < yesterday) return `Aujourd'hui, ventes plus faibles qu'hier.`;
-    return "Aujourd'hui, autant de ventes qu'hier.";
-  };
 
   // Helper : décrire les inscriptions du jour
   const describeTodaySignups = () => {
@@ -59,10 +46,6 @@ export default function AdminOverviewPage() {
     if (t === 1) return "1 nouvelle inscription aujourd'hui.";
     return `${t} nouvelles inscriptions aujourd'hui.`;
   };
-
-  const lastMonthName = monthly.last
-    ? new Date(monthly.last.year, monthly.last.month - 1, 1).toLocaleDateString("fr-FR", { month: "long" })
-    : "";
 
   return (
     <div className="min-h-screen bg-gray-50 p-4">
@@ -74,22 +57,12 @@ export default function AdminOverviewPage() {
         </p>
       </div>
 
+      <DashboardFinancialSummary />
+
       {/* ==================================================== */}
       {/* 1. LES 3 CHIFFRES DU JOUR — les plus importants      */}
       {/* ==================================================== */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-        {/* Argent du jour */}
-        <div className="bg-white rounded-2xl border-2 border-rose-100 p-6">
-          <div className="flex items-center gap-2 mb-3">
-            <DollarSign className="h-5 w-5 text-rose-500" />
-            <span className="text-sm font-medium text-rose-600">ARGENT GAGNÉ AUJOURD'HUI</span>
-          </div>
-          <div className="text-4xl font-bold text-gray-900">
-            {dailyRevenue.today.toLocaleString("fr-FR")}
-            <span className="text-lg text-gray-500 ml-2">FCFA</span>
-          </div>
-          <p className="text-sm text-gray-600 mt-2">{describeTodayRevenue()}</p>
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
 
         {/* Commandes du jour */}
         <div className="bg-white rounded-2xl border-2 border-indigo-100 p-6">
@@ -260,61 +233,6 @@ export default function AdminOverviewPage() {
       </div>
 
       {/* ==================================================== */}
-      {/* 4. CE MOIS-CI                                       */}
-      {/* ==================================================== */}
-      {monthly.last && (
-        <div className="bg-white rounded-2xl border p-6 mb-8">
-          <h2 className="text-lg font-bold text-gray-900 mb-4">Ce mois-ci</h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <div className="text-sm text-gray-600">
-                En {lastMonthName}, la plateforme a généré
-              </div>
-              <div className="text-3xl font-bold text-indigo-700 mt-2">
-                {monthly.last.revenue.toLocaleString("fr-FR")} FCFA
-              </div>
-              {monthly.previous && (
-                <p className="text-sm text-gray-600 mt-2">
-                  {monthly.variation >= 0
-                    ? `C'est mieux que le mois précédent 🎉`
-                    : `C'est moins que le mois précédent.`}
-                </p>
-              )}
-            </div>
-
-            {monthly.history.length > 1 && (
-              <div>
-                <div className="text-sm text-gray-600 mb-2">Les derniers mois</div>
-                <div className="space-y-2">
-                  {monthly.history.slice(0, 4).map((m) => {
-                    const max = Math.max(...monthly.history.map((h) => h.revenue), 1);
-                    const pct = (m.revenue / max) * 100;
-                    const name = new Date(m.year, m.month - 1, 1).toLocaleDateString("fr-FR", {
-                      month: "long",
-                    });
-                    return (
-                      <div key={`${m.year}-${m.month}`} className="flex items-center gap-3">
-                        <span className="w-20 text-sm text-gray-600 capitalize">{name}</span>
-                        <div className="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-indigo-500"
-                            style={{ width: `${pct}%` }}
-                          />
-                        </div>
-                        <span className="text-xs font-medium text-gray-700 w-24 text-right">
-                          {m.revenue.toLocaleString("fr-FR")} F
-                        </span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ==================================================== */}
       {/* 5. LE RÉSEAU QUI MARCHE LE MIEUX                     */}
       {/* ==================================================== */}
       {networks.mostSold && (
@@ -324,8 +242,7 @@ export default function AdminOverviewPage() {
             <h2 className="text-lg font-bold text-gray-900">Le réseau qui marche le mieux</h2>
           </div>
           <p className="text-sm text-gray-600 mb-4">
-            Aujourd'hui, c'est <strong className="text-blue-600">{networks.mostSold.network}</strong> qui
-            fait le plus de ventes.
+          Sur l’ensemble des commandes, <strong className="text-blue-600">{networks.mostSold.network}</strong> est le réseau le plus représenté.
           </p>
 
           <div className="space-y-3">

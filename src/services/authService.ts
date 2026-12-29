@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../utils/errorDetails";
 import { captureReferral, clearReferral } from "../utils/referral";
 import axios from "axios";
 import { AuthResponse, CurrentUser, Profile, User, UserBase } from "../utils/database";
@@ -58,8 +59,8 @@ export const authService = {
   },
 
 
-  getAuthError(error: any) {
-    return error?.response?.data?.message || "Une erreur s'est produite. Veillez réessayer"
+  getAuthError(error: unknown) {
+    return getErrorDetails(error).response?.data.message || "Une erreur s'est produite. Veillez réessayer"
   },
 
   async logout() {
@@ -76,13 +77,9 @@ export const authService = {
       username: userBaseData.username,
       profileData: userProfile
     }
-    try {
-      return await axios.put(`${API_URL}/auth/${userId}`, updatedUser, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-    } catch (error) {
-      throw error
-    }
+    return axios.put(`${API_URL}/auth/${userId}`, updatedUser, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
   },
 
   // === Demande reset password OTP ===

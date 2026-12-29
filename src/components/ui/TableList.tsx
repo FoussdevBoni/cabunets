@@ -7,9 +7,9 @@ export interface Column<T> {
   className?: string;
 }
 
-export interface SelectAction {
+export interface SelectAction<T> {
   label: string;
-  onClick: (selectedItems: any[]) => void;
+  onClick: (selectedItems: T[]) => void;
   className?: string;
   icon?: ReactNode;
   disabled?: boolean; // ✅ Ajout de la propriété disabled
@@ -25,7 +25,7 @@ interface TableListProps<T> {
   selectable?: boolean;
   emptyMessage?: string;
   actionColumn?: boolean;
-  selectActions?: SelectAction[];
+  selectActions?: SelectAction<T>[];
 }
 
 export default function TableList<T>({

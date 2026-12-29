@@ -65,7 +65,7 @@ export default function AcheteurRegisterForm() {
         navigate('/client/overview')
       }
 
-    } catch (error: any) {
+    } catch (error: unknown) {
       console.error("Erreur lors de l'inscription:", error)
       const errorMessage = authService.getAuthError(error)
       setError(errorMessage || "Une erreur est survenue lors de l'inscription")

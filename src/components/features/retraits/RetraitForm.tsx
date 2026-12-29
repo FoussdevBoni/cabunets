@@ -1,5 +1,7 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 // components/retraits/RetraitForm.tsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { beginSellerWithdrawal, finishSellerWithdrawal, FinancialAttemptBusyError, withFinancialAttempt } from "../../../utils/checkoutSession";
 import { useLocation, useNavigate } from "react-router-dom";
 import { X, Send, Loader2, Wallet, AlertTriangle } from "lucide-react";
 import { alertSuccess, alertError } from "../../../helpers/alertError";
@@ -8,6 +10,9 @@ import { retraitsService } from "../../../hooks/retraits/useRetraits";
 import { Retrait } from "../../../types/Retrait";
 import { useAuth } from "../../../hooks/auth/useAuth";
 import useWallet from "../../../hooks/wallet/useWallet";
+import { walletService } from "../../../services/walletService";
+import { WithdrawalQuote, withdrawalAmountError } from "../../../utils/withdrawalForm";
+import { useFinancialFeeQuote } from "../../../hooks/useFinancialFeeQuote";
 
 interface RetraitFormProps {
   retrait?: Retrait;
@@ -21,6 +26,7 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
   const { user } = useAuth();
   const { wallet, getWallet } = useWallet();
   const [loading, setLoading] = useState(false);
+  const submittingRef = useRef(false);
   const [checkingWallet, setCheckingWallet] = useState(true);
   const location = useLocation()
   const userData = location.state
@@ -44,16 +50,35 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
     },
   });
   const [confirmedNumber, setConfirmedNumber] = useState("");
+  const [quote, setQuote] = useState<WithdrawalQuote | null>(null);
+  const [quoteError, setQuoteError] = useState("");
+  const [quoteRefresh, setQuoteRefresh] = useState(0);
 
-  const userId = user?.role === "admin" ? userData.userId : (
+  const userId = user?.role === "admin" ? userData?.userId : (
     user?.role === "vendeur" ? user.id : null
   )
+  const fees = useFinancialFeeQuote("/retraits/fee-quote", {
+    owner: "vendeur", vendeurId: userId, currency: formData.currency,
+    correspondent: formData.correspondent, amount: Number(formData.amount) || 0
+  }, !!userId && !!token && !!formData.correspondent && !isEdit, token)
 
   useEffect(() => {
     if (userId) {
       getWallet(userId);
     }
-  }, [userId]);
+  }, [userId, getWallet]);
+
+  useEffect(() => {
+    let active = true;
+    setQuote(null);
+    setQuoteError("");
+    if (userId && token) {
+      walletService.verifierRetrait(userId, 0, token, formData.currency)
+        .then(response => { if (active) setQuote(response.data); })
+        .catch(error => { if (active) setQuoteError(error?.message || "Impossible de vérifier le solde dans cette devise."); });
+    }
+    return () => { active = false; };
+  }, [userId, token, formData.currency, quoteRefresh]);
 
   useEffect(() => {
     if (wallet) {
@@ -65,8 +90,8 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
     if (retrait && isEdit) {
       setFormData({
         amount: retrait.amount.toString(),
-        currency: (retrait as any).currency || "CDF",
-        correspondent: (retrait as any).correspondent || "",
+        currency: retrait.currency || "CDF",
+        correspondent: retrait.correspondent || "",
         methodPayment: {
           type: retrait.methodPayment.type,
           number: retrait.methodPayment.number,
@@ -78,15 +103,14 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
   }, [retrait, isEdit]);
 
   const handleSubmit = async () => {
-    const amount = parseFloat(formData.amount);
+    if (submittingRef.current) return;
+    const amount = Number(formData.amount);
 
-    if (!amount || amount <= 0) {
-      alertError("Le montant est obligatoire et doit être supérieur à 0");
-      return;
-    }
-
-    if (wallet && amount > wallet.totalInDisplay.wallet) {
-      alertError(`Solde insuffisant. Disponible: ${wallet.totalInDisplay.wallet} ${wallet.totalInDisplay.currency}`);
+    const effectiveQuote = quote && fees.maxRetirable !== undefined ? { ...quote, maxRetirable: fees.maxRetirable } : quote;
+    const amountError = withdrawalAmountError(formData.amount, formData.currency, effectiveQuote);
+    if (fees.loading || fees.error) { alertError(fees.error || "Vérification des frais en cours."); return; }
+    if (amountError || !quote) {
+      alertError(amountError || "Vérifiez les conditions du retrait.");
       return;
     }
 
@@ -110,14 +134,18 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
       return;
     }
 
+    submittingRef.current = true;
     setLoading(true);
+    let attempt: { sellerId: string; key: string; pending: boolean } | null = null;
     try {
       let response;
-      const payload: any = {
+      const payload: Partial<Retrait> & { quoteId: string; feeQuoteId?: string } = {
         amount: amount,
         currency: formData.currency,
+        quoteId: quote.quoteId,
         methodPayment: formData.methodPayment,
       };
+      if (fees.quote) payload.feeQuoteId = fees.quote.id;
 
       if (formData.methodPayment.type === "Momo") {
         payload.correspondent = formData.correspondent;
@@ -130,14 +158,21 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
           token
         );
       } else {
-        response = await retraitsService.create(
-          {
-            vendeurId: userId!,
-            ...payload,
-            type: 'vendeur'
-          },
-          token
-        );
+        if (!userId || !user?.id || !token) throw new Error("Reconnectez-vous avant de demander un retrait.");
+        const signature = JSON.stringify([amount, formData.currency, formData.methodPayment.type,
+          formData.methodPayment.number, formData.methodPayment.intitule, payload.correspondent || ""]);
+        const saved = beginSellerWithdrawal(userId, signature, user.id);
+        if (!saved.ok) {
+          alertError(saved.conflict
+            ? "Une demande précédente doit être vérifiée avant de modifier le retrait."
+            : "Le suivi du retrait est indisponible. Aucun nouveau retrait n’a été envoyé.");
+          return;
+        }
+        attempt = { sellerId: userId, key: saved.key, pending: saved.pending };
+        response = await withFinancialAttempt("seller", saved.key, () => retraitsService.createSellerWithdrawal({
+          vendeurId: userId, ...payload, type: "vendeur",
+        }, token, saved.key));
+        if (response?.success) finishSellerWithdrawal(userId, saved.key, user.id);
       }
 
       if (response) {
@@ -152,10 +187,16 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
           navigate("/vendeur/retraits");
         }
       }
-    } catch (error: any) {
-      console.error(error);
-      alertError(error?.response?.data?.error || "Erreur lors de l'opération");
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
+      const status = requestErrorDetails.response?.status;
+      if (attempt && !attempt.pending && status && [400, 401, 403, 422].includes(status))
+        finishSellerWithdrawal(attempt.sellerId, attempt.key, user?.id);
+      alertError(error instanceof FinancialAttemptBusyError ? error.message :
+        requestErrorDetails?.response?.data?.error || requestErrorDetails?.error || "Vérifiez les conditions du retrait avant de réessayer.");
+      setQuoteRefresh(n => n + 1);
     } finally {
+      submittingRef.current = false;
       setLoading(false);
     }
   };
@@ -211,6 +252,8 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
             <div className="flex gap-3">
               <input
                 type="number"
+                step="any"
+                min="0"
                 value={formData.amount}
                 onChange={(e) => setFormData({ ...formData, amount: e.target.value })}
                 placeholder="Ex: 150000"
@@ -238,6 +281,24 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
                 Solde disponible: {wallet.totalInDisplay.wallet.toLocaleString()} {wallet.totalInDisplay.currency}
               </p>
             )}
+            {quote?.currency === formData.currency && (
+              <p className="text-xs text-gray-600 mt-1">
+                Maximum retirable : {(fees.maxRetirable ?? quote.maxRetirable).toLocaleString(undefined, { maximumFractionDigits: 2 })} {formData.currency}
+              </p>
+            )}
+            {quote?.currency === formData.currency && (
+              <p className="text-xs text-gray-500 mt-1">
+                Taux applicable : 1 {quote.baseCurrency} = {quote.rate.toLocaleString(undefined, { maximumFractionDigits: 8 })} {quote.currency}
+              </p>
+            )}
+            {quoteError && <p className="text-xs text-red-600 mt-1">{quoteError}</p>}
+            {fees.quote && <div className="text-sm text-gray-700">
+              <p>Frais estimés à votre charge {fees.quote.parts.seller} {formData.currency}</p>
+              <p>Montant transféré {fees.quote.transfer} {formData.currency}</p>
+              <p>Débit du portefeuille {fees.quote.walletDebit} {formData.currency}</p>
+              {quote && <p>Solde restant estimé {Math.max(0, quote.maxRetirable - Number(fees.quote.walletDebit)).toLocaleString()} {formData.currency}</p>}
+            </div>}
+            {fees.error && <p role="alert" className="text-sm text-red-700">{fees.error}</p>}
           </div>
 
           <div>
@@ -407,7 +468,7 @@ export default function RetraitForm({ retrait, isEdit = false, onSuccess }: Retr
             <button
               type="button"
               onClick={handleSubmit}
-              disabled={loading}
+              disabled={loading || !quote || quote.currency !== formData.currency || fees.loading || !!fees.error}
               className="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-white rounded-lg hover:bg-primary/90 transition disabled:opacity-50"
             >
               {loading ? (

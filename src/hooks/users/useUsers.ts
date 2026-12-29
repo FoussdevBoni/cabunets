@@ -37,7 +37,7 @@ export default function useUsers({
     totalPages: 1,
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<any>(null);
+  const [error, setError] = useState<unknown>(null);
 
   const filtersKey = JSON.stringify(filters);
 
@@ -45,14 +45,10 @@ export default function useUsers({
     setLoading(true);
     setError(null);
     try {
-      const requests: Promise<any>[] = [
+      const [list, statsRes] = await Promise.all([
         userService.getAllPaginated(filters, token),
-      ];
-      if (withStats) {
-        requests.push(userService.getStats(filters, token));
-      }
-
-      const [list, statsRes] = await Promise.all(requests);
+        withStats ? userService.getStats(filters, token) : Promise.resolve(null),
+      ]);
 
       setData(list.data);
       setPagination({
@@ -80,7 +76,7 @@ export default function useUsers({
     }
   };
 
-  const updateItem = async (item: Partial<User> & { id?: any; _id?: any }) => {
+  const updateItem = async (item: Partial<User> & { id?: string; _id?: string }) => {
     const id = item.id || item._id;
     if (!id) {
       console.error("[useUsers] updateItem: ID manquant");

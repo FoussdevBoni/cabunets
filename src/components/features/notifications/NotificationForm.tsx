@@ -1,7 +1,9 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import useToken from '../../../hooks/auth/useToken';
-import { uploadService } from "../../../services/uploadFileService";
+import { uploadService, uploadPrivateAttachments } from "../../../services/uploadFileService";
+import { AttachmentImage } from "../reclamations/AttachmentImage";
 import { Notification } from '../../../types/Notification';
 import { alertError, alertSuccess } from '../../../helpers/alertError';
 import { X, Send, Loader2, Image, Users, User, Check } from 'lucide-react';
@@ -176,9 +178,11 @@ export default function NotificationForm({ notification, isEdit = false, onSucce
             if (formData.attachments.length > 0) {
                 setUploading(true);
                 try {
-                    const uploadedUrls = await uploadService.uploadMultiple(formData.attachments, token);
+                    const uploadedUrls = formData.type === "general"
+                        ? await uploadService.uploadMultiple(formData.attachments, token)
+                        : await uploadPrivateAttachments(formData.attachments, token, "notification");
                     attachmentsUrls = [...uploadedUrls];
-                } catch (error: any) {
+                } catch {
                     alertError("Erreur lors de l'upload des fichiers");
                     setLoading(false);
                     setUploading(false);
@@ -216,9 +220,10 @@ export default function NotificationForm({ notification, isEdit = false, onSucce
                     navigate(-1);
                 }
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(error);
-            alertError(error?.response?.data?.error || "Erreur lors de l'opération");
+            alertError(requestErrorDetails?.response?.data?.error || "Erreur lors de l'opération");
         } finally {
             setLoading(false);
             setUploading(false);
@@ -419,8 +424,9 @@ export default function NotificationForm({ notification, isEdit = false, onSucce
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                     {existingAttachements.map((url, index) => (
                                         <div key={index} className="relative group">
-                                            <img
-                                                src={url}
+                                            <AttachmentImage
+                                                reference={url}
+                                                token={token}
                                                 alt={`Image ${index + 1}`}
                                                 className="w-full h-24 object-cover rounded-lg border border-gray-200"
                                             />

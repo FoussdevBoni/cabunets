@@ -1,8 +1,6 @@
 import React, { InputHTMLAttributes } from 'react';
 
-interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
-  // On peut ajouter des props personnalisées ici si besoin
-}
+type InputProps = InputHTMLAttributes<HTMLInputElement>
 
 export const Input = ({ value, onChange, onFocus, type, ...props }: InputProps) => {
   

@@ -9,7 +9,7 @@ interface OrdersListProps {
   onAction: (order: Order) => void;
   onSelectOrders?: (selectedOrders: Order[]) => void;
   selectable?: boolean;
-  selectActions?: SelectAction[];
+  selectActions?: SelectAction<Order>[];
   onTraitOrder?: (orderId: string) => void;
   processingIds?: Record<string, boolean>;
 }

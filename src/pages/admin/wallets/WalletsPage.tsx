@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 // pages/admin/WalletsPage.tsx
 import React, { useState } from 'react';
 import useWallet, { IWalletInfo } from '../../../hooks/wallet/useWallet';
@@ -51,8 +52,9 @@ export default function WalletsPage() {
       await getAllWallets();
       await getCabunetWallet();
       await getPawaPayBalances();
-    } catch (err: any) {
-      setWithdrawError(err?.message || 'Échec du retrait de commission');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setWithdrawError(requestErrorDetails?.message || 'Échec du retrait de commission');
       throw err;
     } finally {
       setWithdrawLoading(false);
@@ -92,8 +94,8 @@ export default function WalletsPage() {
   });
 
   const sortedWallets = [...filteredWallets].sort((a, b) => {
-    let aVal: any;
-    let bVal: any;
+    let aVal: string | number;
+    let bVal: string | number;
 
     if (sortField === 'totalInDisplay.wallet') {
       aVal = a.totalInDisplay.wallet;

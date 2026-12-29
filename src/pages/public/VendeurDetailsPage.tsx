@@ -79,7 +79,7 @@ export default function VendeurDetailsPage() {
 
   // Liste des réseaux actifs
   const activeNetworks = Object.entries(vendeur.networks)
-    .filter(([_, active]) => active)
+    .filter((entry) => entry[1])
     .map(([name]) => name)
 
   return (

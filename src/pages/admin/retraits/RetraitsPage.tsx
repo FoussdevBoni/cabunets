@@ -75,7 +75,7 @@ export default function RetraitsPage() {
       } else {
         alertError(response.message || "Erreur lors de la validation");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Erreur lors de la validation");
     } finally {
       setIsProcessing(false);
@@ -95,7 +95,7 @@ export default function RetraitsPage() {
       } else {
         alertError(response.message || "Erreur lors du rejet");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Erreur lors du rejet");
     } finally {
       setIsProcessing(false);
@@ -121,7 +121,7 @@ export default function RetraitsPage() {
       } else {
         alertError(response.message || "Erreur lors du renvoi du callback");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Erreur lors du renvoi du callback");
     } finally {
       setIsProcessing(false);
@@ -142,7 +142,7 @@ export default function RetraitsPage() {
       } else {
         alertError("Erreur lors de la suppression");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
       alertError(getErrorMessage(error) || "Erreur lors de la suppression");
     } finally {
       setIsDeleting(false);

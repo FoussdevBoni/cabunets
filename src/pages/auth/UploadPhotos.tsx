@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../utils/errorDetails";
 import { useState, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../../hooks/auth/useAuth"
@@ -61,6 +62,7 @@ export default function UploadPhotos() {
     }
 
     const handleRetry = async () => {
+        if (!user?.id) return
         if (failedUploads.length === 0) return
 
         setIsRetrying(true)
@@ -85,7 +87,7 @@ export default function UploadPhotos() {
 
             await authService.updateUser(
                 token,
-                user?.id!,
+                user.id,
                 {
                     avatar: allPhotoUrls[0] || ""
                 },
@@ -104,7 +106,7 @@ export default function UploadPhotos() {
                 navigate('/vendeur/overview')
             }, 2000)
 
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Erreur lors du retry:", error)
             const errorMessage = authService.getAuthError(error)
 
@@ -115,6 +117,7 @@ export default function UploadPhotos() {
     }
 
     const handleUpload = async () => {
+        if (!user?.id) return
         if (photoFiles.length === 0) {
             setError("Veuillez sélectionner au moins une photo")
             return
@@ -141,7 +144,7 @@ export default function UploadPhotos() {
 
             await authService.updateUser(
                 token,
-                user?.id!,
+                user.id,
                 {
                     avatar: allPhotoUrls[0] || ""
                 },
@@ -156,9 +159,10 @@ export default function UploadPhotos() {
                 navigate('/vendeur/overview')
             }, 2000)
 
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error("Erreur lors de l'upload:", error)
-            setError(error.message || "Une erreur est survenue lors de l'upload")
+            setError(requestErrorDetails.message || "Une erreur est survenue lors de l'upload")
         } finally {
             setLoading(false)
         }

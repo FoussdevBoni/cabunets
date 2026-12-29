@@ -10,18 +10,15 @@
     "preview": "vite preview",
     "generate-pwa-assets": "pwa-assets-generator --preset minimal public/logo.png",
     "typecheck": "tsc -p tsconfig.app.json --noEmit --incremental false",
-    "test": "node --test tests/referral.test.cjs tests/order-status.test.cjs tests/checkout-session.test.cjs tests/pwa-update.test.cjs",
-    "test:compatibility": "node --test tests/backend-compatibility.integration.cjs"
+    "test": "node ../backend/scripts/run-isolated-tests.cjs --test tests/referral.test.cjs tests/order-status.test.cjs tests/checkout-session.test.cjs tests/pwa-update.test.cjs tests/router-compatibility.test.cjs tests/withdrawal-form.test.cjs tests/seller-withdrawal-session.test.cjs tests/platform-withdrawal-session.test.cjs tests/transaction-fee-drafts.test.cjs",
+    "test:compatibility": "node ../backend/scripts/run-isolated-tests.cjs --test tests/backend-compatibility.integration.cjs"
   },
   "dependencies": {
-    "@clerk/nextjs": "^4.24.1",
     "@headlessui/react": "^1.7.17",
     "@heroicons/react": "^2.0.18",
     "@reduxjs/toolkit": "^2.10.1",
-    "@tailwindcss/forms": "^0.5.6",
-    "axios": "^1.11.0",
+    "axios": "^1",
     "date-fns": "^3.3.1",
-    "firebase": "^10.8.0",
     "framer-motion": "^11.18.2",
     "gsap": "^3.12.7",
     "jspdf": "^4.2.1",
@@ -31,31 +28,46 @@
     "react-dom": "^18.3.1",
     "react-icons": "^5.4.0",
     "react-redux": "^9.2.0",
-    "react-router-dom": "^6.30.0",
+    "react-router-dom": "^7.18.8",
     "react-select": "^5.10.1",
     "react-swipeable": "^7.0.2",
     "react-use": "^17.6.0",
     "recharts": "^2.15.0",
     "redux-persist": "^6.0.0",
     "tailwind-merge": "^3.2.0",
-    "workbox-window": "7.1.0"
+    "workbox-window": "7.4.1"
   },
   "devDependencies": {
     "@types/node": "^20.14.2",
     "@types/react": "^18.2.66",
     "@types/react-dom": "^18.2.22",
-    "@typescript-eslint/eslint-plugin": "^7.2.0",
-    "@typescript-eslint/parser": "^7.2.0",
-    "@vite-pwa/assets-generator": "^0.2.4",
-    "@vitejs/plugin-react": "^4.2.1",
+    "@typescript-eslint/eslint-plugin": "^8.77.0",
+    "@typescript-eslint/parser": "^8.77.0",
+    "@vite-pwa/assets-generator": "^1.0.4",
+    "@vitejs/plugin-react": "^4.7.0",
     "autoprefixer": "^10.4.19",
-    "eslint": "^8.57.0",
+    "eslint": "^8.57.1",
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.6",
-    "postcss": "^8.4.38",
-    "tailwindcss": "^3.4.3",
+    "postcss": "^8.5.23",
+    "tailwindcss": "^3.4.19",
     "typescript": "^5.2.2",
-    "vite": "^5.2.0",
-    "vite-plugin-pwa": "^0.20.0"
+    "vite": "^6.4.6",
+    "vite-plugin-pwa": "^1.3.0",
+    "workbox-build": "^7.4.1"
+  },
+  "pnpm": {
+    "overrides": {
+      "workbox-build>glob": "14.0.6"
+    }
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "packageManager": "pnpm@10.33.0",
+  "overrides": {
+    "workbox-build": {
+      "glob": "14.0.6"
+    }
   }
 }

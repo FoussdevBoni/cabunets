@@ -19,7 +19,7 @@ export default function ClientRow({
   isSelected = false,
   selectable = false,
 }: ClientRowProps) {
-  const profile = user.profile as any;
+  const profile = user.profile && "whatsappNumber" in user.profile ? user.profile : null;
 
   const formatLastLogin = (date?: string | Date | null) => {
     if (!date) return "Jamais connecté";
@@ -89,7 +89,7 @@ export default function ClientRow({
         <div className="flex items-center gap-2">
           <MapPin className="h-3.5 w-3.5 text-purple-500" />
           <span className="text-sm text-gray-600 truncate max-w-[220px]">
-            {profile?.address || "Non renseignée"}
+            {profile && "address" in profile && profile.address || "Non renseignée"}
           </span>
         </div>
       </td>

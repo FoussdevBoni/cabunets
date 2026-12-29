@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../utils/errorDetails";
 // src/hooks/useRetraits.ts
 import { dataService, QueryFilters } from '../../services/dataService'
 import { useData } from '../data/useData'
@@ -5,16 +6,36 @@ import axios from 'axios'
 import { API_URL } from '../../utils/api'
 import { BaseRetrait, Retrait, RetraitInitiationResponse } from '../../types/Retrait'
 
+interface RetraitActionResponse {
+    success: boolean
+    message?: string
+    retrait?: Retrait
+}
+
 export const baseService = dataService<Retrait>('retraits')
 
 export const retraitsService = {
     ...baseService,
 
+    createSellerWithdrawal: async (data: Partial<Retrait> & { quoteId: string }, token: string, requestKey: string) => {
+        const response = await axios.post(`${API_URL}/retraits`, data, {
+            headers: { Authorization: `Bearer ${token}`, "Idempotency-Key": requestKey },
+        });
+        return response.data;
+    },
+
+    checkStatus: async (token: string, id: string) => {
+        const response = await axios.post(`${API_URL}/retraits/${id}/check-status`, {}, {
+            headers: { Authorization: `Bearer ${token}` },
+        });
+        return response.data;
+    },
+
     traitRetrait: async (
         token: string,
         retraitId: string,
         status: Retrait['status']
-    ): Promise<any> => {
+    ): Promise<unknown> => {
         try {
             const response = await axios.patch(
                 `${API_URL}/retraits/trait-retrait/${retraitId}`,
@@ -29,16 +50,17 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur traitRetrait:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    retirerCommission: async (data: BaseRetrait, token: string): Promise<RetraitInitiationResponse> => {
+    retirerCommission: async (data: BaseRetrait, token: string, requestKey: string): Promise<RetraitInitiationResponse> => {
         try {
             const response = await axios.post(
                 `${API_URL}/retraits/retirer-commission`,
@@ -46,15 +68,17 @@ export const retraitsService = {
                 {
                     headers: {
                         Authorization: `Bearer ${token}`,
+                        "Idempotency-Key": requestKey,
                     },
                 }
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur retirerCommission:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
@@ -63,9 +87,9 @@ export const retraitsService = {
     validateRetrait: async (
         token: string,
         retraitId: string
-    ): Promise<any> => {
+    ): Promise<RetraitActionResponse> => {
         try {
-            const response = await axios.put(
+            const response = await axios.put<RetraitActionResponse>(
                 `${API_URL}/retraits/${retraitId}/validate`,
                 {},
                 {
@@ -76,10 +100,11 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur validateRetrait:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
@@ -89,9 +114,9 @@ export const retraitsService = {
         token: string,
         retraitId: string,
         reason: string
-    ): Promise<any> => {
+    ): Promise<RetraitActionResponse> => {
         try {
-            const response = await axios.put(
+            const response = await axios.put<RetraitActionResponse>(
                 `${API_URL}/retraits/${retraitId}/reject`,
                 { reason },
                 {
@@ -102,16 +127,17 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur rejectRetrait:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getTodayRetraits: async (token: string): Promise<any> => {
+    getTodayRetraits: async (token: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/retraits/today`,
@@ -123,16 +149,17 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur getTodayRetraits:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getRetraitsStats: async (token: string): Promise<any> => {
+    getRetraitsStats: async (token: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/retraits/stats`,
@@ -144,16 +171,17 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur getRetraitsStats:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getPayout: async (token: string, referenceOrId: string): Promise<any> => {
+    getPayout: async (token: string, referenceOrId: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/retraits/payout/${referenceOrId}`,
@@ -165,16 +193,17 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur getPayout:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    getPayoutDirect: async (token: string, payoutId: string): Promise<any> => {
+    getPayoutDirect: async (token: string, payoutId: string): Promise<unknown> => {
         try {
             const response = await axios.get(
                 `${API_URL}/retraits/payout/direct/${payoutId}`,
@@ -186,18 +215,19 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur getPayoutDirect:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }
     },
 
-    resendPayoutCallback: async (token: string, payoutId: string): Promise<any> => {
+    resendPayoutCallback: async (token: string, payoutId: string): Promise<RetraitActionResponse> => {
         try {
-            const response = await axios.post(
+            const response = await axios.post<RetraitActionResponse>(
                 `${API_URL}/retraits/resend-callback`,
                 { payoutId },
                 {
@@ -208,10 +238,11 @@ export const retraitsService = {
             )
 
             return response.data
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(
                 '[retraitsService] Erreur resendPayoutCallback:',
-                error?.response?.data || error.message
+                requestErrorDetails?.response?.data || requestErrorDetails.message
             )
             throw error
         }

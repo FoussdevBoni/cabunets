@@ -46,7 +46,7 @@ export default function useOrders({
     totalPages: 1,
   });
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<any>(null);
+  const [error, setError] = useState<unknown>(null);
 
   // Clés stables pour éviter les boucles infinies
   const filtersKey = JSON.stringify(filters);
@@ -56,17 +56,10 @@ export default function useOrders({
     setLoading(true);
     setError(null);
     try {
-      const requests: Promise<any>[] = [
+      const [list, statsRes] = await Promise.all([
         orderService.getAllPaginated(filters, token),
-      ];
-
-      if (withStats) {
-        // utilise statsFilters s'il est fourni, sinon filters
-        const sf = statsFilters ?? filters;
-        requests.push(orderService.getStats(sf, token));
-      }
-
-      const [list, statsRes] = await Promise.all(requests);
+        withStats ? orderService.getStats(statsFilters ?? filters, token) : Promise.resolve(null),
+      ]);
 
       setData(list.data);
       setPagination({
@@ -94,7 +87,7 @@ export default function useOrders({
     }
   };
 
-  const updateItem = async (item: Partial<Order> & { id?: any; _id?: any }) => {
+  const updateItem = async (item: Partial<Order> & { id?: string; _id?: string }) => {
     const id = item.id || item._id;
     if (!id) {
       console.error("[useOrders] updateItem: ID manquant");

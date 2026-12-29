@@ -50,7 +50,7 @@ const DEFAULT_NETWORKS = {
 export default function ProfilePage() {
   const navigate = useNavigate()
   const { user , refreshUser } = useAuth()
-  const { vendeur } = useVendeur({ vendeurId: user?.id! })
+  const { vendeur } = useVendeur({ vendeurId: user?.id })
   const { token } = useToken()
   const [isEditing, setIsEditing] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -129,7 +129,7 @@ export default function ProfilePage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!vendeur) return
+    if (!vendeur || !user?.id) return
 
     setIsLoading(true)
     try {
@@ -147,14 +147,14 @@ export default function ProfilePage() {
           photoUrls: finalPhotoUrls,
           networks: form.networks
         } as Vendeur,
-        email: user?.email!,
+        email: user.email,
         username: form.username,
-        avatar: finalPhotoUrls[0] || user?.avatar!,
+        avatar: finalPhotoUrls[0] || user.avatar,
         role: "vendeur"
       }
       const { avatar, username, profile } = updatedData
 
-      await authService.updateUser(token, user?.id!, { avatar, username }, profile)
+      await authService.updateUser(token, user.id, { avatar, username }, profile)
 
       setNewPhotoFiles([])
       setNewPhotoPreviews([])

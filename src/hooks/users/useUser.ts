@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { getErrorDetails } from "../../utils/errorDetails";
+import { useEffect, useState, useCallback } from 'react';
 import useUsers from './useUsers';
 import { userService } from '../../services/userService';
 import { User } from '../../utils/database';
@@ -14,22 +15,23 @@ const useUser = ({ userId }: Props) => {
     const [error, setError] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
 
-    const getUser = async () => {
+    const getUser = useCallback(async () => {
         setLoading(true);
         try {
             const userData = await userService.getById(userId, localStorage.getItem("token") ?? undefined);
             setUser(userData);
             setError(null);
-        } catch (err: any) {
-            setError(err.message || 'Erreur lors du chargement');
+        } catch (err: unknown) {
+          const requestErrorDetails = getErrorDetails(err);
+            setError(requestErrorDetails.message || 'Erreur lors du chargement');
         } finally {
             setLoading(false);
         }
-    };
+    }, [userId]);
 
     useEffect(() => {
         if (userId) getUser();
-    }, [userId]);
+    }, [userId, getUser]);
 
     return { user, userError: error, userLoading: loading, getUser , updateUser };
 };

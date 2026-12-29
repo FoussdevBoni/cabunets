@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../utils/errorDetails";
 // services/adminService.ts
 import axios from "axios";
 import { API_URL } from "../utils/api";
@@ -47,10 +48,11 @@ export const adminService = {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[adminService] manageUser error:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }
@@ -67,10 +69,11 @@ export const adminService = {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[adminService] stopManaging error:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }
@@ -86,10 +89,11 @@ export const adminService = {
         { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[adminService] getManagedUser error:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }

@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 import { getOrderStatusLabel as getStatusLabel, getOrderStatusColor as getStatusColor, canProcessOrder, canDeliverOrder } from "../../../utils/orderStatus";
 // pages/vendeur/OrdersPage.tsx
 import { useState, useMemo, useEffect } from "react";
@@ -10,6 +11,7 @@ import useOrders from "../../../hooks/orders/useOrders";
 import useToken from "../../../hooks/auth/useToken";
 import { alertSuccess, alertError } from "../../../helpers/alertError";
 import { orderService } from "../../../services/orderService";
+import RefundOrderPanel from "../../../components/features/refunds/RefundOrderPanel";
 
 export default function OrdersPage() {
   const { user, loading: userLoading } = useAuth();
@@ -90,15 +92,16 @@ export default function OrdersPage() {
     setDeliveringId(orderId);
     try {
       const result = await orderService.deliverOrder(token, orderId);
-      if (result.success) {
+      if (result?.success) {
         alertSuccess("✅ Commande livrée avec succès !");
         await refresh();
       } else {
-        alertError(result.error || "Erreur lors de la livraison");
+        alertError(result?.error || "Erreur lors de la livraison");
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error("Erreur lors de la livraison:", error);
-      alertError(error?.message || "Une erreur est survenue");
+      alertError(requestErrorDetails?.message || "Une erreur est survenue");
     } finally {
       setDeliveringId(null);
     }
@@ -201,7 +204,7 @@ export default function OrdersPage() {
               {orders.map((order) => {
                 const isDelivered = order.status?.toUpperCase() === "DELIVERED";
                 const isPending = canProcessOrder(order.status);
-                const canDeliver = canDeliverOrder(order.status);
+                const canDeliver = canDeliverOrder(order.status) && order.refundFinancialStatus !== "FULL" && !order.refundSeriesActive;
 
                 return (
                   <div
@@ -289,6 +292,12 @@ export default function OrdersPage() {
                         )}
                       </div>
 
+                      {order.id && ["DELIVERED", "COMPLETED", "REFUNDED"].includes(order.status) && (
+                        <details className="mt-3">
+                          <summary className="cursor-pointer text-sm">Suivi du remboursement</summary>
+                          <RefundOrderPanel orderId={order.id} />
+                        </details>
+                      )}
                       {isPending && (
                         <div className="mt-3 text-xs text-gray-500 italic">
                           En attente de paiement du client...

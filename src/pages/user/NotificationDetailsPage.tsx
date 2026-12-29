@@ -1,5 +1,5 @@
 // pages/user/NotificationDetailsPage.tsx
-import { useEffect, useState } from 'react';
+import { useEffect, useState , useCallback } from 'react';
 import { useParams } from 'react-router-dom';
 import {  Image, Clock, X } from 'lucide-react';
 import { notificationService } from '../../services/notificationService';
@@ -9,6 +9,7 @@ import { Notification } from '../../types/Notification';
 import { formatDate } from '../../functions/formatDate';
 import useNotifications from '../../hooks/notifications/useNotifications';
 import PageLayout from '../../layouts/PageLayout';
+import { AttachmentImage } from "../../components/features/reclamations/AttachmentImage";
 
 export default function UserNotificationDetailsPage() {
   const { id } = useParams();
@@ -19,13 +20,7 @@ export default function UserNotificationDetailsPage() {
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (id && token) {
-      fetchNotification();
-    }
-  }, [id, token]);
-
-  const fetchNotification = async () => {
+  const fetchNotification = useCallback(async () => {
     setLoading(true);
     try {
       const data = await notificationService.getNotificationById(id!, token);
@@ -39,9 +34,11 @@ export default function UserNotificationDetailsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [id, token, user?.id, markAsRead]);
 
-
+  useEffect(() => {
+    if (id && token) void fetchNotification();
+  }, [id, token, fetchNotification]);
 
   if (loading) {
     return (
@@ -96,11 +93,12 @@ export default function UserNotificationDetailsPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {notification.attachments.map((url, index) => (
                     <div key={index} className="relative group cursor-pointer">
-                      <img
-                        src={url}
+                      <AttachmentImage
+                        reference={url}
+                        token={token}
                         alt={`Image ${index + 1}`}
                         className="w-full h-32 object-cover rounded-lg border border-gray-200 hover:opacity-90 transition"
-                        onClick={() => setSelectedImage(url)}
+                        onSelect={setSelectedImage}
                       />
                     </div>
                   ))}

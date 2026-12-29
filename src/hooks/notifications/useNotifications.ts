@@ -1,6 +1,6 @@
 // hooks/notifications/useNotifications.ts
-import { useState, useEffect } from 'react';
-import { notificationService, QueryFilters } from '../../services/notificationService';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { notificationService, QueryFilters, NotificationStats } from '../../services/notificationService';
 import useToken from '../auth/useToken';
 import { useAuth } from '../auth/useAuth';
 import { Notification } from '../../types/Notification';
@@ -15,17 +15,20 @@ export default function useNotifications({ filters }: UseNotificationsProps = {}
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [stats, setStats] = useState<any>(null);
+  const filtersKey = JSON.stringify(filters ?? {});
+  const stableFilters = useMemo(() => JSON.parse(filtersKey) as QueryFilters, [filtersKey]);
+  const userId = user?.id;
+  const [stats, setStats] = useState<NotificationStats | null>(null);
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     if (!token) return;
     setLoading(true);
     try {
-      const notificationsData = await notificationService.getNotifications(filters, token);
+      const notificationsData = await notificationService.getNotifications(stableFilters, token);
       setNotifications(notificationsData);
 
-      if (user?.id) {
-        const count = await notificationService.getUnreadCount(user.id, token);
+      if (userId) {
+        const count = await notificationService.getUnreadCount(userId, token);
         setUnreadCount(count.unreadCount);
       }
 
@@ -36,7 +39,7 @@ export default function useNotifications({ filters }: UseNotificationsProps = {}
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, userId, stableFilters]);
 
   const getNotificationById = async (id: string) => {
     if (!token) return;
@@ -120,15 +123,15 @@ export default function useNotifications({ filters }: UseNotificationsProps = {}
     }
   };
 
-  const markAsRead = async (notificationId: string) => {
-    if (!token || !user?.id) return;
+  const markAsRead = useCallback(async (notificationId: string) => {
+    if (!token || !userId) return;
     try {
-      await notificationService.markAsRead(notificationId, user.id, token);
+      await notificationService.markAsRead(notificationId, userId, token);
       await refresh();
     } catch (error) {
       console.error(error);
     }
-  };
+  }, [token, userId, refresh]);
 
   const markAllAsRead = async () => {
     if (!token || !user?.id) return;
@@ -189,7 +192,7 @@ export default function useNotifications({ filters }: UseNotificationsProps = {}
 
   useEffect(() => {
     refresh();
-  }, [token, user?.id, JSON.stringify(filters)]);
+  }, [refresh]);
 
   return {
     notifications,

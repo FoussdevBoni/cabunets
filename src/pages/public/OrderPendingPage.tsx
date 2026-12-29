@@ -5,6 +5,7 @@ import { Loader2, CheckCircle2, XCircle, Smartphone, ArrowRight } from "lucide-r
 import { Order } from "../../utils/database"
 import { getPawapayError } from "../../utils/getPawapayErrors" // Assure-toi d'ajuster le chemin de ton fichier
 import { orderService } from "../../services/orderService"
+import { readOrderTrackingKey } from "../../utils/checkoutSession"
 
 export default function OrderPendingPage() {
     const [searchParams] = useSearchParams()
@@ -23,7 +24,7 @@ export default function OrderPendingPage() {
         if (!orderId) return
 
         try {
-            const updatedOrder = await orderService.syncOrderStatus(orderId)
+            const updatedOrder = await orderService.syncOrderStatus(orderId, readOrderTrackingKey(orderId))
 
             if (!updatedOrder) {
                 setFetchError("Commande introuvable")

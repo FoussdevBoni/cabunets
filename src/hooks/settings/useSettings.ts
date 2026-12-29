@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../utils/errorDetails";
 // hooks/useSettings.ts
 import { useState, useCallback } from 'react';
 import { settingService } from '../../services/settingService';
@@ -12,6 +13,7 @@ interface IExchangeRate {
 interface ISettings {
   commissionRate: number;
   baseCurrency: string;
+  baseCurrencyLocked?: boolean;
   defaultDisplayCurrency: string;
   exchangeRates: IExchangeRate[];
   minWithdrawalAmount: number;
@@ -44,12 +46,13 @@ export default function useSettings(): IUseSettingsReturn {
     try {
       const response = await settingService.getSettings();
       setSettings(previous => previous ? { ...previous, ...response.data } : response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors du chargement des paramètres');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors du chargement des paramètres');
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, []);
 
   const updateCommission = useCallback(async (rate: number) => {
     setLoading(true);
@@ -57,8 +60,9 @@ export default function useSettings(): IUseSettingsReturn {
     try {
       const response = await settingService.updateCommission(rate, token);
       setSettings(previous => previous ? { ...previous, ...response.data } : response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour de la commission');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors de la mise à jour de la commission');
       throw err;
     } finally {
       setLoading(false);
@@ -71,8 +75,9 @@ export default function useSettings(): IUseSettingsReturn {
     try {
       const response = await settingService.updateExchangeRate(currency, rate, token);
       setSettings(previous => previous ? { ...previous, ...response.data } : response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour du taux de change');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors de la mise à jour du taux de change');
       throw err;
     } finally {
       setLoading(false);
@@ -85,8 +90,9 @@ export default function useSettings(): IUseSettingsReturn {
     try {
       const response = await settingService.updateDefaultCurrency(currency, token);
       setSettings(previous => previous ? { ...previous, ...response.data } : response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour de la devise');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors de la mise à jour de la devise');
       throw err;
     } finally {
       setLoading(false);
@@ -99,8 +105,9 @@ export default function useSettings(): IUseSettingsReturn {
     try {
       const response = await settingService.updateWithdrawalLimits(minAmount, maxAmount, token);
       setSettings(previous => previous ? { ...previous, ...response.data } : response.data);
-    } catch (err: any) {
-      setError(err.message || 'Erreur lors de la mise à jour des limites');
+    } catch (err: unknown) {
+      const requestErrorDetails = getErrorDetails(err);
+      setError(requestErrorDetails.message || 'Erreur lors de la mise à jour des limites');
       throw err;
     } finally {
       setLoading(false);
@@ -109,7 +116,7 @@ export default function useSettings(): IUseSettingsReturn {
 
   const clearError = useCallback(() => {
     setError(null);
-  }, [token]);
+  }, []);
 
   return {
     settings,

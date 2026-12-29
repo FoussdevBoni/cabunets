@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../utils/errorDetails";
 import { safeCheckoutReturn } from "../../utils/checkoutSession";
 import { useState } from "react"
 import { useNavigate, useSearchParams, Link } from "react-router-dom"
@@ -37,9 +38,10 @@ export default function LoginPage() {
       } else {
         setError("Token non reçu")
       }
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error("Erreur de connexion:", error)
-      setError(error.message || "Email ou mot de passe incorrect")
+      setError(requestErrorDetails.message || "Email ou mot de passe incorrect")
     } finally {
       setLoading(false)
     }

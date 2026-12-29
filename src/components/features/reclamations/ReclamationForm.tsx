@@ -1,10 +1,12 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 import { useEffect, useState } from "react";
 import { alertError, alertSuccess } from "../../../helpers/alertError";
 import { reclamationsService } from "../../../hooks/reclamations/useReclamations";
 import { useNavigate } from "react-router-dom";
 import useToken from "../../../hooks/auth/useToken";
 import { useAuth } from "../../../hooks/auth/useAuth";
-import { uploadService } from "../../../services/uploadFileService";
+import { uploadPrivateAttachments } from "../../../services/uploadFileService";
+import { AttachmentImage } from "./AttachmentImage";
 import { X, Send, Loader2, Image } from "lucide-react";
 import { LinkedEntity, Reclamation } from "../../../types/Reclamation";
 import useOrders from "../../../hooks/orders/useOrders";
@@ -104,6 +106,10 @@ export default function ReclamationForm({ reclamation, isEdit = false, onSuccess
     };
 
     const handleSubmit = async () => {
+        if (!isEdit && !user?.id) {
+            alertError("Veuillez vous connecter pour envoyer une réclamation");
+            return;
+        }
         if (!formData.objet.trim()) {
             alertError("L'objet de la réclamation est obligatoire");
             return;
@@ -121,9 +127,9 @@ export default function ReclamationForm({ reclamation, isEdit = false, onSuccess
             if (formData.attachements.length > 0) {
                 setUploading(true);
                 try {
-                    const uploadedUrls = await uploadService.uploadMultiple(formData.attachements, token);
+                const uploadedUrls = await uploadPrivateAttachments(formData.attachements, token);
                     attachementsUrls = [...uploadedUrls];
-                } catch (error: any) {
+                } catch {
                     alertError("Erreur lors de l'upload des fichiers");
                     setLoading(false);
                     setUploading(false);
@@ -164,7 +170,7 @@ export default function ReclamationForm({ reclamation, isEdit = false, onSuccess
             } else {
                 response = await reclamationsService.create(
                     {
-                        userId: user?.id!,
+                        userId: user?.id || "",
                         objet: formData.objet,
                         description: formData.description,
                         attachements: allAttachements,
@@ -187,9 +193,10 @@ export default function ReclamationForm({ reclamation, isEdit = false, onSuccess
                     navigate(-1);
                 }
             }
-        } catch (error: any) {
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
             console.error(error);
-            alertError(error?.response?.data?.error || "Erreur lors de l'opération");
+            alertError(requestErrorDetails?.response?.data?.error || "Erreur lors de l'opération");
         } finally {
             setLoading(false);
             setUploading(false);
@@ -421,8 +428,9 @@ export default function ReclamationForm({ reclamation, isEdit = false, onSuccess
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                     {existingAttachements.map((url, index) => (
                                         <div key={index} className="relative group">
-                                            <img
-                                                src={url}
+                                            <AttachmentImage
+                                                reference={url}
+                                                token={token}
                                                 alt={`Image ${index + 1}`}
                                                 className="w-full h-24 object-cover rounded-lg border border-gray-200"
                                             />

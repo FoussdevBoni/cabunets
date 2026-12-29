@@ -8,7 +8,7 @@ interface ClientsListProps {
   onAction: (client: User) => void;
   onSelectClients?: (selected: User[]) => void;
   selectable?: boolean;
-  selectActions?: SelectAction[];
+  selectActions?: SelectAction<User>[];
   onDelete?: (clientId: string) => void;
 }
 

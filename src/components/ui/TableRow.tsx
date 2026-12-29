@@ -2,7 +2,7 @@
 import { MoreVertical } from "lucide-react";
 import { ReactNode } from "react";
 
-interface TableRowProps<T = any> {
+interface TableRowProps<T = unknown> {
   item: T;
   onAction?: (item: T) => void;
   onSelect?: (item: T, isSelected: boolean) => void;

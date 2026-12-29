@@ -137,7 +137,7 @@ export default function UserDetailsPage() {
   const getActiveNetworks = () => {
     if (!profile?.networks) return [];
     return Object.entries(profile.networks)
-      .filter(([_, active]) => active === true)
+      .filter((entry) => entry[1] === true)
       .map(([name]) => name);
   };
 

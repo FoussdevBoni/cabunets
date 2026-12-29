@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../../../utils/errorDetails";
 import { API_URL } from "../../../utils/api";
 import { canProcessOrder, canCancelOrder } from "../../../utils/orderStatus";
 import { orderService } from "../../../services/orderService";
@@ -183,9 +184,10 @@ export default function VendeurDetailsPage() {
       setOrderToDelete(null);
       alertSuccess("Commande annulée ; historique conservé");
       await refreshOrders();
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(error);
-      alertError(error?.response?.data?.error || error?.response?.data?.message || "Annulation impossible. Actualisez la commande.");
+      alertError(requestErrorDetails?.response?.data?.error || requestErrorDetails?.response?.data?.message || "Annulation impossible. Actualisez la commande.");
     } finally {
       setIsDeleting(false);
     }

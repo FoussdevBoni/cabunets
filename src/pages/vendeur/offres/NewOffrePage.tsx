@@ -1,3 +1,4 @@
+import type { Offre as OffreData } from "../../../utils/database"
 import { useState } from "react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../../../hooks/auth/useAuth"
@@ -10,7 +11,7 @@ export default function NewOffrePage() {
   const { user } = useAuth()
   const [isLoading, setIsLoading] = useState(false)
   const {token} = useToken()
-  const handleSubmit = async (data: any) => {
+  const handleSubmit = async (data: Partial<OffreData>) => {
     setIsLoading(true)
     try {
       await offresService.create({

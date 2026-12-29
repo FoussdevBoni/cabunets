@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../utils/errorDetails";
 // services/userService.ts
 import axios from "axios";
 import { API_URL } from "../utils/api";
@@ -57,7 +58,7 @@ export const userService = {
   // ----------------------------------------------------------
   // Vérifier un utilisateur
   // ----------------------------------------------------------
-  verifyUser: async (userId: string, token?: string): Promise<any> => {
+  verifyUser: async (userId: string, token?: string): Promise<unknown> => {
     try {
       const t = token ?? localStorage.getItem("token") ?? undefined;
       const response = await axios.patch(
@@ -66,10 +67,11 @@ export const userService = {
         { headers: t ? { Authorization: `Bearer ${t}` } : undefined }
       );
       return response.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[userService] Erreur verifyUser:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }
@@ -82,7 +84,7 @@ export const userService = {
     userId: string,
     isActive?: boolean,
     token?: string
-  ): Promise<any> => {
+  ): Promise<unknown> => {
     try {
       const t = token ?? localStorage.getItem("token") ?? undefined;
       const response = await axios.patch(
@@ -91,10 +93,11 @@ export const userService = {
         { headers: t ? { Authorization: `Bearer ${t}` } : undefined }
       );
       return response.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[userService] Erreur toggleUserStatus:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }
@@ -108,7 +111,7 @@ export const userService = {
     token?: string
   ): Promise<UserListResponse> => {
     try {
-      const params: Record<string, any> = {};
+      const params: Record<string, unknown> = {};
       Object.entries(filters).forEach(([k, v]) => {
         if (v !== undefined && v !== null && v !== "") params[k] = v;
       });
@@ -120,7 +123,7 @@ export const userService = {
 
       const raw = res.data;
       const data = Array.isArray(raw?.data)
-        ? raw.data.map((doc: any) => ({ ...doc, id: doc._id }))
+        ? raw.data.map((doc: User & { _id: string }) => ({ ...doc, id: doc._id }))
         : [];
 
       return {
@@ -130,10 +133,11 @@ export const userService = {
         limit: raw?.limit ?? data.length,
         totalPages: raw?.totalPages ?? 1,
       };
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[userService] Erreur getAllPaginated:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }
@@ -147,8 +151,8 @@ export const userService = {
     token?: string
   ): Promise<UserStats> => {
     try {
-      const { page, limit, ...rest } = filters;
-      const params: Record<string, any> = {};
+      const rest = Object.fromEntries(Object.entries(filters).filter(([key]) => key !== "page" && key !== "limit"));
+      const params: Record<string, unknown> = {};
       Object.entries(rest).forEach(([k, v]) => {
         if (v !== undefined && v !== null && v !== "") params[k] = v;
       });
@@ -158,10 +162,11 @@ export const userService = {
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       });
       return res.data;
-    } catch (error: any) {
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
       console.error(
         "[userService] Erreur getStats:",
-        error?.response?.data || error.message
+        requestErrorDetails?.response?.data || requestErrorDetails.message
       );
       throw error;
     }

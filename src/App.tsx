@@ -2,9 +2,8 @@ import PwaUpdateNotice from "./components/pwa/PwaUpdateNotice";
 import { captureReferral } from "./utils/referral";
 captureReferral();
 import { Route, Routes, Navigate } from 'react-router-dom';
-import AdminNav from './navigation/admin/AdminNav';
+import { lazy, Suspense } from 'react';
 import ProtectedRoute from './components/wrappers/ProtectedRoutes';
-import VendeurNav from './navigation/VendeurNav';
 import LandingPage from './pages/public/LandingPage';
 import VendeurDetailsPage from './pages/public/VendeurDetailsPage';
 import OffresPage from './pages/public/OffresPage';
@@ -23,10 +22,13 @@ import Redirect from './pages/auth/RedirectPage';
 import { initCustomAlerts } from './helpers/alertError';
 import OrderPendingPage from './pages/public/OrderPendingPage';
 import ClientRegister from './pages/auth/RegisterPage';
-import ClientNav from './navigation/ClientNav';
 import TermsPage from './pages/public/TermsPage';
 import PrivacyPage from './pages/public/PrivacyPage';
 import MaintenancePage from './pages/public/MaintenancePage';
+
+const AdminNav = lazy(() => import('./navigation/admin/AdminNav'));
+const VendeurNav = lazy(() => import('./navigation/VendeurNav'));
+const ClientNav = lazy(() => import('./navigation/ClientNav'));
 
 function App() {
   // ACTIVER LA MAINTENANCE : mettre à true
@@ -56,6 +58,8 @@ function App() {
   // Application normale (sans maintenance)
   return (
     <ErrorBoundary>
+      <PwaUpdateNotice />
+      <Suspense fallback={<div role="status" className="p-4">Chargement…</div>}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/offres" element={<OffresPage />} />
@@ -108,6 +112,7 @@ function App() {
         {/* Route 404 */}
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      </Suspense>
     </ErrorBoundary>
   );
 }

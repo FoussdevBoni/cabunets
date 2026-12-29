@@ -4,13 +4,13 @@ import { VitePWA } from "vite-plugin-pwa";
 import path from "path"
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     VitePWA({
       registerType: "prompt",
       injectRegister: false,
-      workbox: { skipWaiting: false, clientsClaim: false },
+      workbox: { skipWaiting: false, clientsClaim: false, sourcemap: mode === "diagnostic" },
       includeAssets: ["favicon.ico", "apple-touch-icon.png", "mask-icon.svg"],
       manifest: {
         name: "Cabunets",
@@ -50,14 +50,14 @@ export default defineConfig({
   },
   
   build: {
-    sourcemap: true,
+    sourcemap: mode === "diagnostic",
+    outDir: mode === "diagnostic" ? "dist-diagnostic" : "dist",
     rollupOptions: {
       output: {
         manualChunks: {
           'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'firebase-vendor': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
         },
       },
     },
   },
-});
+}));

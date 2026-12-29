@@ -165,7 +165,7 @@ export const generateFacturePDF = (
       TOTAUX
   ========================== */
 
-  const finalY = (doc as any).lastAutoTable?.finalY ?? y + 80;
+  const finalY = (doc as jsPDFDocument & { lastAutoTable?: { finalY?: number } }).lastAutoTable?.finalY ?? y + 80;
   let currentY = finalY + 15;
   const totalsX = pageWidth - margin;
 

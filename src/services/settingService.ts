@@ -1,3 +1,4 @@
+import { getErrorDetails } from "../utils/errorDetails";
 // services/settingService.ts
 import axios from "axios";
 import { API_URL } from "../utils/api";
@@ -12,8 +13,9 @@ export const settingService = {
     try {
       const response = await axios.get(`${API_URL}/settings`);
       return response.data;
-    } catch (error: any) {
-      throw error.response?.data || error.message;
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
+      throw requestErrorDetails.response?.data || requestErrorDetails.message;
     }
   },
 
@@ -23,8 +25,9 @@ export const settingService = {
         commissionRate
       }, authConfig(token));
       return response.data;
-    } catch (error: any) {
-      throw error.response?.data || error.message;
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
+      throw requestErrorDetails.response?.data || requestErrorDetails.message;
     }
   },
 
@@ -35,8 +38,9 @@ export const settingService = {
         rate
       }, authConfig(token));
       return response.data;
-    } catch (error: any) {
-      throw error.response?.data || error.message;
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
+      throw requestErrorDetails.response?.data || requestErrorDetails.message;
     }
   },
 
@@ -46,8 +50,9 @@ export const settingService = {
         currency
       }, authConfig(token));
       return response.data;
-    } catch (error: any) {
-      throw error.response?.data || error.message;
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
+      throw requestErrorDetails.response?.data || requestErrorDetails.message;
     }
   },
 
@@ -58,8 +63,9 @@ export const settingService = {
         maxAmount
       }, authConfig(token));
       return response.data;
-    } catch (error: any) {
-      throw error.response?.data || error.message;
+    } catch (error: unknown) {
+      const requestErrorDetails = getErrorDetails(error);
+      throw requestErrorDetails.response?.data || requestErrorDetails.message;
     }
   }
 };

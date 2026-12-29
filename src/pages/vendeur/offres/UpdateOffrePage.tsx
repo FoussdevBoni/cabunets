@@ -1,3 +1,4 @@
+import type { Offre as OffreData } from "../../../utils/database"
 import { useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useOffre } from "../../../hooks/offres/useOffre"
@@ -19,12 +20,14 @@ export default function UpdateOffrePage() {
 
 
 
-    const handleSubmit = async (data: any) => {
+    const handleSubmit = async (data: Partial<OffreData>) => {
+        if (!user?.id || !id) return
         setIsLoading(true)
         try {
-            const upadatedOffre: Offre = {
+            const upadatedOffre: Partial<Offre> & { expectedVersion?: number } = {
                 ...data,
-                vendeurId: user?.id
+                vendeurId: user.id,
+                expectedVersion: (offre as Offre & { __v?: number } | null)?.__v
             }
             await offresService.update(id!, upadatedOffre, token)
             navigate(-1)

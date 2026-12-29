@@ -1,13 +1,15 @@
+import { getErrorDetails } from "../utils/errorDetails";
 // services/uploadService.ts
 import axios from 'axios';
 import { API_URL } from '../utils/api';
 
 export const uploadService = {
-  upload: async (file: File, token?: string, bucket?: string, path?: string): Promise<string> => {
+  upload: async (file: File, token?: string, bucket?: string, path?: string, purpose?: "reclamation" | "notification"): Promise<string> => {
     const formData = new FormData();
     formData.append('file', file);
     if (bucket) formData.append('bucket', bucket);
     if (path) formData.append('path', path);
+    if (purpose) formData.append('purpose', purpose);
 
     const response = await axios.post(`${API_URL}/upload`, formData, {
       headers: {
@@ -99,8 +101,9 @@ export const uploadService = {
           urls.push(response.data.url);
           success = true;
           break;
-        } catch (error: any) {
-          lastError = error.message || 'Erreur inconnue';
+        } catch (error: unknown) {
+          const requestErrorDetails = getErrorDetails(error);
+          lastError = requestErrorDetails.message || 'Erreur inconnue';
           if (attempt < maxRetries) {
             await new Promise(resolve => setTimeout(resolve, 1000 * attempt));
           }
@@ -141,3 +144,11 @@ export const uploadService = {
     await Promise.all(deletePromises);
   }
 };
+
+export async function uploadPrivateAttachments(files: File[], token: string, purpose: "reclamation" | "notification" = "reclamation"): Promise<string[]> {
+  const references: string[] = [];
+  for (const file of files) {
+    references.push(await uploadService.upload(file, token, undefined, undefined, purpose));
+  }
+  return references;
+}

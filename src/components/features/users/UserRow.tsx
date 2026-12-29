@@ -60,22 +60,22 @@ export default function UserRow({
   };
 
   const getProfileInfo = () => {
-    const profile = user.profile as any;
+    const profile = user.profile;
     switch (user.role) {
       case "admin":
         return {
-          primary: profile?.nom || "N/A",
-          secondary: profile?.tel || "N/A",
+          primary: profile && "nom" in profile ? profile.nom || "N/A" : "N/A",
+          secondary: profile && "tel" in profile ? profile.tel || "N/A" : "N/A",
         };
       case "vendeur":
         return {
-          primary: profile?.whatsappNumber || "N/A",
-          secondary: `${profile?.paymentAmount || 0} FCFA/transaction`,
+          primary: profile && "whatsappNumber" in profile ? profile.whatsappNumber || "N/A" : "N/A",
+          secondary: `${profile && "paymentAmount" in profile ? profile.paymentAmount || 0 : 0} FCFA/transaction`,
         };
       case "client":
         return {
-          primary: profile?.whatsappNumber || "N/A",
-          secondary: profile?.address || "Adresse non renseignée",
+          primary: profile && "whatsappNumber" in profile ? profile.whatsappNumber || "N/A" : "N/A",
+          secondary: profile && "address" in profile ? profile.address || "Adresse non renseignée" : "Adresse non renseignée",
         };
       default:
         return { primary: "N/A", secondary: "" };

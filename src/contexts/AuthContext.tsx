@@ -1,28 +1,9 @@
-import React, { createContext, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
+import { AuthContext } from "./authContextValue";
 import { authService } from "../services/authService";
 import useToken from "../hooks/auth/useToken";
 import { useNavigate } from "react-router-dom";
 import { User } from "../utils/database";
-
-interface AuthContextType {
-  user: User | null;
-  loading: boolean;
-  error: Error | null;
-  refreshUser: () => Promise<void>;
-  logout: () => void;
-  updateUser: (user: User) => Promise<void>;
-  setUser: (user: User | null) => void; // Ajout de setUser
-}
-
-export const AuthContext = createContext<AuthContextType>({
-  user: null,
-  loading: true,
-  error: null,
-  refreshUser: async () => {},
-  logout: () => {},
-  updateUser: async () => {},
-  setUser: () => {} // Ajout de setUser
-});
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -77,11 +58,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const updateUser = async (user: User) => {
     const {profile , avatar , username } = user
-    try {
-       await authService.updateUser(token , user.id! , { avatar , username} , profile)
-    } catch (error) {
-      throw error
-    }
+    if (!user.id) throw new Error("Identifiant utilisateur manquant")
+    await authService.updateUser(token, user.id, { avatar, username }, profile)
   }
 
   return (

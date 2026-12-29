@@ -1,0 +1,999 @@
+2026-09-20T18:37:28.844950411Z [inf]  [CabupayPaymentService] Vérification du statut pour: 3b36b9a2-ce84-4442-b7f0-13c6101ac500
+2026-09-20T18:37:31.849643088Z [inf]  [CabupayPaymentService] Vérification du statut pour: 3b36b9a2-ce84-4442-b7f0-13c6101ac500
+2026-09-20T18:37:34.860133953Z [inf]  [CabupayPaymentService] Vérification du statut pour: 3b36b9a2-ce84-4442-b7f0-13c6101ac500
+2026-09-20T18:38:24.884500465Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab027dacdc43299e2f2b67b | Statut: FAILED
+2026-09-20T18:38:24.884510695Z [inf]  [handleCabupayWebhook]: failureReason PAYMENT_NOT_APPROVED: Authorization not approved in time.
+2026-09-20T18:38:24.884515915Z [err]  [Paiement Échoué] Commande #6ab027dacdc43299e2f2b67b - Motif: PAYMENT_NOT_APPROVED: Authorization not approved in time.
+2026-09-20T18:40:15.278393308Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab02888cdc43299e2f2b6a0
+2026-09-20T18:40:15.278401638Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-20T18:40:15.278406088Z [inf]  [CabupayPaymentService] Vérification du statut pour: c9baad13-146f-4688-9ea1-433217c2a695
+2026-09-20T18:40:15.278409698Z [inf]  [CabupayPaymentService] Vérification du statut pour: c9baad13-146f-4688-9ea1-433217c2a695
+2026-09-20T18:40:16.536344932Z [inf]  [CabupayPaymentService] Vérification du statut pour: c9baad13-146f-4688-9ea1-433217c2a695
+2026-09-20T18:40:19.513490816Z [inf]  [CabupayPaymentService] Vérification du statut pour: c9baad13-146f-4688-9ea1-433217c2a695
+2026-09-20T18:40:22.556532093Z [inf]  [CabupayPaymentService] Vérification du statut pour: c9baad13-146f-4688-9ea1-433217c2a695
+2026-09-20T18:40:25.519617484Z [inf]  [CabupayPaymentService] Vérification du statut pour: c9baad13-146f-4688-9ea1-433217c2a695
+2026-09-20T18:40:28.525957383Z [inf]  [CabupayPaymentService] Vérification du statut pour: c9baad13-146f-4688-9ea1-433217c2a695
+2026-09-20T18:40:29.184205876Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab02888cdc43299e2f2b6a0 | Statut: COMPLETED
+2026-09-20T18:40:29.184208696Z [inf]  [Webhook Cabupay] Commande #6ab02888cdc43299e2f2b6a0 déjà en statut final (COMPLETED). Ignoré.
+2026-09-21T05:02:31.298205286Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-21T05:02:31.298209366Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-21T05:04:01.516573779Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-21T05:04:01.516579248Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-21T05:22:20.508235230Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab0bf0acdc43299e2f2b793
+2026-09-21T05:22:20.508240520Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T05:22:20.508245340Z [inf]  [CabupayPaymentService] Vérification du statut pour: 2b587c90-6f33-49db-8c92-0bbabdd2340d
+2026-09-21T05:22:40.457769273Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab0bf0acdc43299e2f2b793 | Statut: COMPLETED
+2026-09-21T05:22:40.457777053Z [inf]  [CabupayPaymentService] Vérification du statut pour: 2b587c90-6f33-49db-8c92-0bbabdd2340d
+2026-09-21T05:22:40.457781003Z [inf]  [CabupayPaymentService] Vérification du statut pour: 2b587c90-6f33-49db-8c92-0bbabdd2340d
+2026-09-21T05:22:40.457784813Z [inf]  ✅ Notification WhatsApp envoyée à +243815625169 (CMD-F2B793)
+2026-09-21T05:22:40.457788563Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab0bf0acdc43299e2f2b793
+2026-09-21T05:22:40.457792903Z [inf]  [Paiement Réussi] Commande #6ab0bf0acdc43299e2f2b793 mise à jour en COMPLETED
+2026-09-21T05:23:20.528035817Z [inf]  [CabupayPaymentService] Vérification du statut pour: ae25407a-5e7b-4cbe-9b9f-5762c330d804
+2026-09-21T05:23:20.528076667Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab0bf45cdc43299e2f2b7bf
+2026-09-21T05:23:20.528079997Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T05:23:40.601026819Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab0bf45cdc43299e2f2b7bf | Statut: COMPLETED
+2026-09-21T05:23:40.601037779Z [inf]  ✅ Notification WhatsApp envoyée à +243815625169 (CMD-F2B7BF)
+2026-09-21T05:23:40.601043799Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab0bf45cdc43299e2f2b7bf
+2026-09-21T05:23:40.601048309Z [inf]  [Paiement Réussi] Commande #6ab0bf45cdc43299e2f2b7bf mise à jour en COMPLETED
+2026-09-21T05:24:40.614244930Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab0bf90cdc43299e2f2b7e8
+2026-09-21T05:24:40.614251480Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T05:24:40.614256050Z [inf]  [CabupayPaymentService] Vérification du statut pour: f04b5a6e-69ef-4b01-99a1-d630a21c5ac9
+2026-09-21T05:24:48.386266987Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab0bf90cdc43299e2f2b7e8 | Statut: COMPLETED
+2026-09-21T05:24:48.997412933Z [inf]  [CabupayPaymentService] Vérification du statut pour: f04b5a6e-69ef-4b01-99a1-d630a21c5ac9
+2026-09-21T05:24:49.003629210Z [inf]  [CabupayPaymentService] Vérification du statut pour: f04b5a6e-69ef-4b01-99a1-d630a21c5ac9
+2026-09-21T05:24:49.184337031Z [inf]  ✅ Notification WhatsApp envoyée à +243815625169 (CMD-F2B7E8)
+2026-09-21T05:24:49.184344751Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab0bf90cdc43299e2f2b7e8
+2026-09-21T05:24:49.444813143Z [inf]  [Paiement Réussi] Commande #6ab0bf90cdc43299e2f2b7e8 mise à jour en COMPLETED
+2026-09-21T05:40:38.103964903Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T05:40:38.103967853Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T05:40:38.103970633Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T05:40:38.103973623Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T05:40:38.103976093Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T05:40:38.103978883Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T05:40:38.103982463Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T05:40:38.103985213Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T05:40:38.103987703Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T05:40:38.103990093Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T05:40:38.103992643Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T06:15:55.761887371Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T06:15:55.761890881Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T06:15:55.761894131Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T06:15:55.761897201Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T06:15:55.761900381Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T06:15:55.761903581Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T06:15:55.761906771Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T06:15:55.761909971Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T06:15:55.761912731Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T06:15:55.761915501Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T06:15:55.761918481Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T06:32:03.476098501Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T06:32:03.476109191Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T06:32:03.476114601Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T06:32:03.476119480Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T06:32:03.476123490Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T06:32:03.476127140Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T06:32:03.476130490Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T06:32:03.476134420Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T06:32:03.476137830Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T06:32:03.476141940Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T06:32:03.476145520Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T08:27:30.390009864Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab0ea6ecdc43299e2f2b873
+2026-09-21T08:27:30.390013104Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T08:27:30.390015754Z [inf]  [CabupayPaymentService] Vérification du statut pour: 1cbdb1fe-1515-4aa8-80a2-e683f35a2683
+2026-09-21T08:27:40.280026057Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab0ea6ecdc43299e2f2b873 | Statut: COMPLETED
+2026-09-21T08:27:41.024441139Z [inf]  [CabupayPaymentService] Vérification du statut pour: 1cbdb1fe-1515-4aa8-80a2-e683f35a2683
+2026-09-21T08:27:41.622766123Z [inf]  ✅ Notification WhatsApp envoyée à +243815625169 (CMD-F2B873)
+2026-09-21T08:27:41.622771303Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab0ea6ecdc43299e2f2b873
+2026-09-21T08:27:41.753173321Z [inf]  [Paiement Réussi] Commande #6ab0ea6ecdc43299e2f2b873 mise à jour en COMPLETED
+2026-09-21T08:28:21.789603680Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab0eaa0cdc43299e2f2b89d
+2026-09-21T08:28:21.789606090Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T08:28:21.789608590Z [inf]  [CabupayPaymentService] Vérification du statut pour: ec33f79c-a393-4657-80a0-b12d4bc22575
+2026-09-21T08:28:31.081172783Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab0eaa0cdc43299e2f2b89d | Statut: COMPLETED
+2026-09-21T08:28:32.034655673Z [inf]  ✅ Notification WhatsApp envoyée à +243815625169 (CMD-F2B89D)
+2026-09-21T08:28:32.034661083Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab0eaa0cdc43299e2f2b89d
+2026-09-21T08:28:32.202182853Z [inf]  [Paiement Réussi] Commande #6ab0eaa0cdc43299e2f2b89d mise à jour en COMPLETED
+2026-09-21T08:29:22.350272250Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab0eae0cdc43299e2f2b8c6
+2026-09-21T08:29:22.350275210Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T08:29:23.221812262Z [inf]  [CabupayPaymentService] Vérification du statut pour: 5995b2f1-b279-4309-9294-319638e5ec89
+2026-09-21T08:29:43.232493784Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab0eae0cdc43299e2f2b8c6 | Statut: COMPLETED
+2026-09-21T08:29:43.232498804Z [inf]  [CabupayPaymentService] Vérification du statut pour: 5995b2f1-b279-4309-9294-319638e5ec89
+2026-09-21T08:29:43.232501954Z [inf]  ✅ Notification WhatsApp envoyée à +243815625169 (CMD-F2B8C6)
+2026-09-21T08:29:43.232504674Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab0eae0cdc43299e2f2b8c6
+2026-09-21T08:29:43.232507424Z [inf]  [Paiement Réussi] Commande #6ab0eae0cdc43299e2f2b8c6 mise à jour en COMPLETED
+2026-09-21T08:29:50.556381942Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T08:29:50.556396842Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T08:29:50.556403552Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T08:29:50.556411512Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T08:29:50.556415212Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T08:29:50.556420732Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T08:29:50.556424512Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T08:29:50.556428272Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T08:29:50.556433451Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T08:29:50.556437361Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T08:29:50.556440831Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T08:58:11.984897748Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T08:58:11.984903788Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T08:58:11.984911368Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T08:58:11.984917828Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T08:58:11.984923308Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T08:58:11.984928908Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T08:58:11.984933728Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T08:58:11.984938378Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T08:58:11.984943368Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T08:58:11.984952738Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T08:58:11.984957648Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:48:43.536185352Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:48:43.536186872Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:48:43.536194692Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:48:43.536199762Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:48:43.536204062Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:48:43.536208602Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:48:43.536213002Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:48:43.536218262Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:48:43.536221992Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:48:43.536226722Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:48:43.536231112Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:49:13.530011680Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:49:13.530017520Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:49:13.530022340Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:49:13.530026440Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:13.530030140Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:49:13.530034360Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:49:13.530039249Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:13.530042909Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:49:13.530047539Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:49:13.530050789Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:49:13.530054379Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:49:13.873881344Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:49:13.873893404Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:49:13.873928993Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:49:13.873933983Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:49:13.873938293Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:49:13.873943113Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:13.873947793Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:49:13.873952663Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:49:13.873957403Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:13.873962733Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:49:13.873967893Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:49:14.028177139Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:49:14.028181479Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:49:14.028184748Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:49:14.028187358Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:14.028189988Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:49:14.028192858Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:49:14.028195438Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:14.028198328Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:49:14.028200918Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:49:14.028203698Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:49:14.028206438Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:49:14.382230550Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:49:14.382239060Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:49:14.382245300Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:49:14.382250930Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:14.382256350Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:49:14.382261180Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:49:14.382266250Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:14.382271160Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:49:14.382280700Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:49:14.382285720Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:49:14.382290589Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:49:14.875518509Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:49:14.875531669Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:49:14.875538849Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:49:14.875543199Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:14.875548609Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:49:14.875553859Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:49:14.875558388Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:14.875562388Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:49:14.875566698Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:49:14.875571848Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:49:14.875575968Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:49:22.370449193Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:49:22.370468483Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:49:22.370472933Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:49:22.370476943Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:22.370481013Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:49:22.370485273Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:49:22.370488743Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:49:22.370492543Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:49:22.370496333Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:49:22.370500593Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:49:22.370506213Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:50:12.755611973Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:50:12.755617333Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:50:12.755622813Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:50:12.755627323Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:50:12.755631053Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:50:12.755635203Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:50:12.755638993Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:50:12.755643573Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:50:12.755648073Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:50:12.755651683Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:50:12.755654903Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:51:12.865100736Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:51:12.865141956Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:51:12.865154126Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:51:12.865157436Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:51:12.865168806Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:51:12.865174566Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:51:12.865178806Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:51:12.865183306Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:51:12.865188645Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:51:12.865193085Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:51:12.865197585Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:52:12.772815079Z [inf]  969696Mot de passe incorrect.
+2026-09-21T10:52:52.737545012Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:52:52.737558392Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:52:52.737564232Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:52:52.737569012Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:52:52.737574312Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:52:52.737579262Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:52:52.737582772Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:52:52.737586692Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:52:52.737591602Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:52:52.737599211Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:52:52.737602691Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:53:22.773378299Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:53:22.773388009Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:53:22.773393029Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:53:22.773398219Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:53:22.773402309Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:53:22.773406489Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:53:22.773410779Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:53:22.773413929Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:53:22.773417469Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:53:22.773420639Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:53:22.773424009Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:53:26.101685693Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:53:26.101699733Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:53:26.101706513Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:53:26.101712553Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:53:26.101717363Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:53:26.101723253Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:53:26.101727983Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:53:26.101732853Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:53:26.101738843Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:53:26.101743363Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:53:26.101748093Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:54:06.062031664Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:54:06.062031684Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:54:06.062045144Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:54:06.062046304Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:54:06.062050944Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:54:06.062054174Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:54:06.062056764Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:06.062060484Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:54:06.062061594Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:54:06.062067863Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:54:06.062070033Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:54:06.062073633Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:06.062077853Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:54:06.062078843Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:06.062083413Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:54:06.062085223Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:54:06.062091053Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:54:06.062094713Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:06.064219942Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:54:06.064225122Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:54:06.064228542Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:54:06.064231412Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:54:10.306661956Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:54:10.306666486Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:54:10.306669866Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:54:10.306672606Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:10.306675486Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:54:10.306678186Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:54:10.306680556Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:10.306683076Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:54:10.306685806Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:54:10.306688576Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:54:10.306691266Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:54:15.237907459Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:54:15.237912339Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:54:15.237916679Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:54:15.237920829Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:15.237926159Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:54:15.237930909Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:54:15.237934959Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:15.237938748Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:54:15.237943118Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:54:15.237946608Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:54:15.237951148Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:54:21.006408127Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:54:21.006413197Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:54:21.006416247Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:54:21.006418847Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:21.006421287Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:54:21.006423707Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:54:21.006426277Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:21.006430677Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:54:21.006433267Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:54:21.006435907Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:54:21.006438417Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:54:26.399008500Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:54:26.399014930Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:54:26.399018880Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:54:26.399022580Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:26.399026220Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:54:26.399029700Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:54:26.399035489Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:26.399038909Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:54:26.399042619Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:54:26.399046049Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:54:26.399049549Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:54:46.398173827Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:54:46.398178187Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:54:46.398181047Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:54:46.398183707Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:46.398186397Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:54:46.398189327Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:54:46.398191707Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:54:46.398194567Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:54:46.398197807Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:54:46.398201147Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:54:46.398204477Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:55:26.886403914Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:55:26.886403924Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:55:26.886414434Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:55:26.886420803Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:55:26.886425643Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:55:26.886431653Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:55:26.886438223Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:55:26.886444463Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:55:26.886450863Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:55:26.886457253Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:55:26.886462793Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:55:56.751066855Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:55:56.751082585Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:55:56.751087065Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:55:56.751090645Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:55:56.751093615Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:55:56.751096515Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:55:56.751099414Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:55:56.751102014Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:55:56.751104754Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:55:56.751108714Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:55:56.751112024Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:56:27.040408683Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:56:27.040423233Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:56:27.040428883Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:56:27.040434073Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:56:27.040439523Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:56:27.040444813Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:56:27.040451563Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:56:27.040458193Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:56:27.040462633Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:56:27.040467573Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:56:27.040472492Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:56:36.226785127Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:56:36.226792707Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:56:36.226797587Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:56:36.226812057Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:56:36.226818527Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:56:36.226822047Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:56:36.226824807Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:56:36.226828047Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:56:36.226831727Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:56:36.226835257Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:56:36.226838597Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:56:56.094947673Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:56:56.094953593Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:56:56.094957403Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:56:56.094961673Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:56:56.094965353Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:56:56.094968993Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:56:56.094972513Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:56:56.094977103Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:56:56.094980253Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:56:56.094983863Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:56:56.094987383Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:57:16.093224702Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:57:16.093229872Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:57:16.093232612Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:57:16.093235392Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:57:16.093238582Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:57:16.093241382Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:57:16.093244292Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:57:16.093247032Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:57:16.093250162Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:57:16.093252962Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:57:16.093255402Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T10:57:22.495007680Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T10:57:22.495014410Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T10:57:22.495024400Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T10:57:22.495027910Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:57:22.495031220Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T10:57:22.495033990Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T10:57:22.495036490Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T10:57:22.495039250Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T10:57:22.495041950Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T10:57:22.495044440Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T10:57:22.495046840Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T11:28:58.255950424Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-21T11:28:58.255953384Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-21T11:36:41.016058161Z [err]  Erreur récupération vendeur : CastError: Cast to ObjectId failed for value "new" (type string) at path "_id" for model "User"
+2026-09-21T11:36:41.016062241Z [err]      at ObjectId.cast (/app/node_modules/mongoose/lib/schema/objectid.js:250:11)
+2026-09-21T11:36:41.016065561Z [err]      at SchemaType.applySetters (/app/node_modules/mongoose/lib/schematype.js:1219:12)
+2026-09-21T11:36:41.016069691Z [err]      at SchemaType.castForQuery (/app/node_modules/mongoose/lib/schematype.js:1633:15)
+2026-09-21T11:36:41.016073301Z [err]      at cast (/app/node_modules/mongoose/lib/cast.js:389:32)
+2026-09-21T11:36:41.016077121Z [err]      at Query.cast (/app/node_modules/mongoose/lib/query.js:4927:12)
+2026-09-21T11:36:41.016080641Z [err]      at Query._castConditions (/app/node_modules/mongoose/lib/query.js:2237:10)
+2026-09-21T11:36:41.016088011Z [err]      at model.Query._findOne (/app/node_modules/mongoose/lib/query.js:2533:8)
+2026-09-21T11:36:41.016091891Z [err]      at model.Query.exec (/app/node_modules/mongoose/lib/query.js:4447:28)
+2026-09-21T11:36:41.016096931Z [err]      at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+2026-09-21T11:36:41.016100321Z [err]      at async getVendeurById (/app/dist/controllers/vendeurController.js:137:22) {
+2026-09-21T11:36:41.016103981Z [err]    stringValue: '"new"',
+2026-09-21T11:36:41.016107611Z [err]    messageFormat: undefined,
+2026-09-21T11:36:41.016110921Z [err]    kind: 'ObjectId',
+2026-09-21T11:36:41.016113871Z [err]    value: 'new',
+2026-09-21T11:36:41.016117561Z [err]    path: '_id',
+2026-09-21T11:36:41.016120991Z [err]    reason: BSONError: Argument passed in must be a string of 12 bytes or a string of 24 hex characters or an integer
+2026-09-21T11:36:41.016134661Z [err]        at new ObjectId (/app/node_modules/bson/lib/bson.cjs:2055:23)
+2026-09-21T11:36:41.016137421Z [err]        at castObjectId (/app/node_modules/mongoose/lib/cast/objectid.js:25:12)
+2026-09-21T11:36:41.022827413Z [err]        at ObjectId.cast (/app/node_modules/mongoose/lib/schema/objectid.js:248:12)
+2026-09-21T11:36:41.022834582Z [err]        at SchemaType.applySetters (/app/node_modules/mongoose/lib/schematype.js:1219:12)
+2026-09-21T11:36:41.022838572Z [err]        at SchemaType.castForQuery (/app/node_modules/mongoose/lib/schematype.js:1633:15)
+2026-09-21T11:36:41.022842042Z [err]        at cast (/app/node_modules/mongoose/lib/cast.js:389:32)
+2026-09-21T11:36:41.022846212Z [err]        at Query.cast (/app/node_modules/mongoose/lib/query.js:4927:12)
+2026-09-21T11:36:41.022850272Z [err]        at Query._castConditions (/app/node_modules/mongoose/lib/query.js:2237:10)
+2026-09-21T11:36:41.022854502Z [err]        at model.Query._findOne (/app/node_modules/mongoose/lib/query.js:2533:8)
+2026-09-21T11:36:41.022858142Z [err]        at model.Query.exec (/app/node_modules/mongoose/lib/query.js:4447:28),
+2026-09-21T11:36:41.022861842Z [err]    valueType: 'string',
+2026-09-21T11:36:41.022866532Z [err]    model: Model { User }
+2026-09-21T11:36:41.022869652Z [err]  }
+2026-09-21T11:57:48.899203544Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T11:57:48.899209304Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T11:57:48.899259753Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T11:57:48.899266733Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T11:57:48.899274063Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T11:57:48.899274223Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T11:57:48.899281713Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T11:57:48.899286603Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T11:57:48.899292413Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T11:57:48.899298953Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T11:57:48.899299463Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T12:02:01.090066787Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T12:02:01.090071357Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T12:02:01.090074976Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T12:02:01.090078996Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T12:02:01.090082956Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T12:02:01.090086776Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T12:02:01.090090876Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T12:02:01.090101656Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T12:02:01.090105176Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T12:02:01.090108916Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T12:02:01.090112596Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T12:02:21.022818294Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T12:02:21.022821604Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T12:02:21.022824584Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T12:02:21.022828413Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T12:02:21.022831623Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T12:02:21.022835413Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T12:02:21.022839183Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T12:02:21.022842433Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T12:02:21.022845383Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T12:02:21.022848483Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T12:02:21.022851493Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T12:08:24.385244409Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-21T12:08:24.385248179Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-21T12:41:12.726652401Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-21T12:41:12.726656691Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-21T12:45:53.949359584Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-21T12:45:53.949376183Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-21T15:01:21.948102281Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-21T15:01:22.163252712Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-21T15:25:14.638853085Z [err]  Auth middleware error: TokenExpiredError: jwt expired
+2026-09-21T15:25:14.638858065Z [err]      at /app/node_modules/jsonwebtoken/verify.js:190:21
+2026-09-21T15:25:14.638862415Z [err]      at getSecret (/app/node_modules/jsonwebtoken/verify.js:97:14)
+2026-09-21T15:25:14.638866745Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:101:10)
+2026-09-21T15:25:14.638869475Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T15:25:14.638872595Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T15:25:14.638875255Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T15:25:14.638877965Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T15:25:14.638880585Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T15:25:14.638884125Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T15:25:14.638886535Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12) {
+2026-09-21T15:25:14.638889575Z [err]    expiredAt: 2026-08-10T07:15:23.000Z
+2026-09-21T15:25:14.638892095Z [err]  }
+2026-09-21T15:40:42.134144598Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T15:40:42.134150938Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T15:40:42.134155408Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T15:40:42.134161338Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T15:40:42.134166318Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T15:40:42.134170928Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T15:40:42.134174608Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T15:40:42.134179078Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T15:40:42.134182918Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T15:40:42.134187337Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T15:40:42.134190587Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T17:01:10.031256699Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T17:01:10.031269619Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T17:01:10.031275939Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T17:01:10.031281059Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:01:10.031286869Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T17:01:10.031292429Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T17:01:10.031298059Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:01:10.031303348Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T17:01:10.031308518Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T17:01:10.031314118Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T17:01:10.031319778Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T17:01:39.952761316Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T17:01:39.952769026Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T17:01:39.952772496Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T17:01:39.952775236Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:01:39.952778826Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T17:01:39.952782606Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T17:01:39.952785576Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:01:39.952789106Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T17:01:39.952793076Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T17:01:39.952796756Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T17:01:39.952799866Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T17:01:45.497155043Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T17:01:45.497162692Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T17:01:45.497166682Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T17:01:45.497171492Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:01:45.497175552Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T17:01:45.497179892Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T17:01:45.497183722Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:01:45.497188192Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T17:01:45.497191542Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T17:01:45.497194992Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T17:01:45.497198232Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T17:06:57.569933128Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab1642dcdc43299e2f2bb93
+2026-09-21T17:06:57.569943708Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T17:06:57.569948048Z [inf]  [CabupayPaymentService] Vérification du statut pour: aa238628-a04a-4a7f-9143-8aa4015e9394
+2026-09-21T17:07:17.457232205Z [inf]  [CabupayPaymentService] Vérification du statut pour: aa238628-a04a-4a7f-9143-8aa4015e9394
+2026-09-21T17:07:17.457242645Z [inf]  [CabupayPaymentService] Vérification du statut pour: aa238628-a04a-4a7f-9143-8aa4015e9394
+2026-09-21T17:07:19.115916940Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab1642dcdc43299e2f2bb93 | Statut: FAILED
+2026-09-21T17:07:19.257890644Z [inf]  [handleCabupayWebhook]: failureReason INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-21T17:07:19.389937090Z [err]  [Paiement Échoué] Commande #6ab1642dcdc43299e2f2bb93 - Motif: INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-21T17:10:40.347841734Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T17:10:40.347848353Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T17:10:40.347852283Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T17:10:40.347857113Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:10:40.347861283Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T17:10:40.347865153Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T17:10:40.347869173Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:10:40.347873713Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T17:10:40.347877863Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T17:10:40.347882533Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T17:10:40.347887353Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T17:12:50.732547184Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab16590cdc43299e2f2bbd5
+2026-09-21T17:12:50.732550804Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T17:12:50.732556064Z [inf]  [CabupayPaymentService] Vérification du statut pour: a9970d7e-8c3f-41c2-989c-56a4b95c962b
+2026-09-21T17:13:10.757298002Z [inf]  [CabupayPaymentService] Vérification du statut pour: a9970d7e-8c3f-41c2-989c-56a4b95c962b
+2026-09-21T17:13:11.805598289Z [inf]  [CabupayPaymentService] Vérification du statut pour: a9970d7e-8c3f-41c2-989c-56a4b95c962b
+2026-09-21T17:13:14.764901709Z [inf]  [CabupayPaymentService] Vérification du statut pour: a9970d7e-8c3f-41c2-989c-56a4b95c962b
+2026-09-21T17:13:17.775326199Z [inf]  [CabupayPaymentService] Vérification du statut pour: a9970d7e-8c3f-41c2-989c-56a4b95c962b
+2026-09-21T17:13:20.792920916Z [inf]  [CabupayPaymentService] Vérification du statut pour: a9970d7e-8c3f-41c2-989c-56a4b95c962b
+2026-09-21T17:13:40.713635638Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T17:13:40.713647298Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T17:13:40.713656878Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T17:13:40.713661688Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:13:40.713666308Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T17:13:40.713671248Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T17:13:40.713676607Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T17:13:40.713681787Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T17:13:40.713686917Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T17:13:40.713692007Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T17:13:40.713696427Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T18:23:03.821181121Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T18:23:03.821183971Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T18:23:03.821186751Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T18:23:03.821189311Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T18:23:03.821191901Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T18:23:03.821194411Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T18:23:03.821197171Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T18:23:03.821199661Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T18:23:03.821202161Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T18:23:03.821204481Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T18:23:03.821207101Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T18:24:24.112131460Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab1764fcdc43299e2f2bc0d
+2026-09-21T18:24:24.112138960Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-21T18:24:24.112142450Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16bf9a05-af68-4065-8d81-f93dc331b5ba
+2026-09-21T18:24:24.112145270Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16bf9a05-af68-4065-8d81-f93dc331b5ba
+2026-09-21T18:24:24.112148020Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16bf9a05-af68-4065-8d81-f93dc331b5ba
+2026-09-21T18:24:26.839744631Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16bf9a05-af68-4065-8d81-f93dc331b5ba
+2026-09-21T18:24:29.832645797Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16bf9a05-af68-4065-8d81-f93dc331b5ba
+2026-09-21T18:24:32.834107764Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16bf9a05-af68-4065-8d81-f93dc331b5ba
+2026-09-21T18:24:34.219155812Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab1764fcdc43299e2f2bc0d | Statut: COMPLETED
+2026-09-21T18:24:35.834246105Z [inf]  ✅ Notification WhatsApp envoyée à +243815625169 (CMD-F2BC0D)
+2026-09-21T18:24:35.834249125Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab1764fcdc43299e2f2bc0d
+2026-09-21T18:24:35.861331581Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16bf9a05-af68-4065-8d81-f93dc331b5ba
+2026-09-21T18:24:35.992132818Z [inf]  [Paiement Réussi] Commande #6ab1764fcdc43299e2f2bc0d mise à jour en COMPLETED
+2026-09-21T19:54:36.752034864Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab16590cdc43299e2f2bbd5 | Statut: FAILED
+2026-09-21T19:54:36.752041144Z [inf]  [handleCabupayWebhook]: failureReason UNSPECIFIED_FAILURE: The provider 'VODACOM_MPESA_COD' did not specify a reason for this failure.
+2026-09-21T19:54:36.752045464Z [err]  [Paiement Échoué] Commande #6ab16590cdc43299e2f2bbd5 - Motif: UNSPECIFIED_FAILURE: The provider 'VODACOM_MPESA_COD' did not specify a reason for this failure.
+2026-09-21T20:08:31.293546193Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T20:08:31.293551612Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T20:08:31.293559622Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T20:08:31.293564282Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T20:08:31.293568552Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T20:08:31.293574722Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T20:08:31.293582482Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T20:08:31.293587242Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T20:08:31.293591982Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T20:08:31.293596982Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T20:08:31.293601382Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-21T20:08:31.293606212Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-21T20:08:31.293610682Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-21T20:08:31.293614992Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-21T20:08:31.293619832Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T20:08:31.293624302Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-21T20:08:31.293628582Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-21T20:08:31.293633122Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-21T20:08:31.294263045Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-21T20:08:31.294267395Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-21T20:08:31.294271535Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-21T20:08:31.294275015Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T05:46:35.055772919Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T05:46:35.055776579Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T06:40:11.039542937Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab222c7cdc43299e2f2bd29
+2026-09-22T06:40:11.039549167Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T06:40:11.039554497Z [inf]  [CabupayPaymentService] Vérification du statut pour: 9b89f963-0e16-4b01-bb08-984c4247fb64
+2026-09-22T06:40:30.753037084Z [inf]  [CabupayPaymentService] Vérification du statut pour: 9b89f963-0e16-4b01-bb08-984c4247fb64
+2026-09-22T06:40:30.753042054Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab222c7cdc43299e2f2bd29 | Statut: FAILED
+2026-09-22T06:40:30.753046214Z [inf]  [handleCabupayWebhook]: failureReason INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-22T06:40:30.753049164Z [err]  [Paiement Échoué] Commande #6ab222c7cdc43299e2f2bd29 - Motif: INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-22T06:41:00.778088610Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab222f9cdc43299e2f2bd4a
+2026-09-22T06:41:00.778094670Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T06:41:00.778098440Z [inf]  [CabupayPaymentService] Vérification du statut pour: 1a5154b7-aa4e-4617-a35b-7a652762e54d
+2026-09-22T06:41:20.630523901Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab222f9cdc43299e2f2bd4a | Statut: COMPLETED
+2026-09-22T06:41:20.630533051Z [err]  ❌ Échec envoi notification WhatsApp via Cabupay: { success: false, message: 'Authentication Error' }
+2026-09-22T06:41:20.630537781Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab222f9cdc43299e2f2bd4a
+2026-09-22T06:41:20.630541351Z [inf]  [Paiement Réussi] Commande #6ab222f9cdc43299e2f2bd4a mise à jour en COMPLETED
+2026-09-22T07:05:13.690543881Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T07:05:13.690551531Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T07:05:19.341206670Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T07:05:19.852893103Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T07:05:39.641411323Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T07:05:39.641416853Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T08:08:27.039270402Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T08:08:27.039308162Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T08:11:28.461034833Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T08:11:28.461042853Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T08:18:11.630428944Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab239c2cdc43299e2f2befb
+2026-09-22T08:18:11.794899117Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T08:18:12.807132855Z [inf]  [CabupayPaymentService] Vérification du statut pour: 72a7d209-2003-4c98-9de5-6982b4c8a671
+2026-09-22T08:18:32.469684865Z [inf]  [CabupayPaymentService] Vérification du statut pour: 72a7d209-2003-4c98-9de5-6982b4c8a671
+2026-09-22T08:18:32.469695165Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab239c2cdc43299e2f2befb | Statut: FAILED
+2026-09-22T08:18:32.469700004Z [inf]  [handleCabupayWebhook]: failureReason INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-22T08:18:32.469703984Z [err]  [Paiement Échoué] Commande #6ab239c2cdc43299e2f2befb - Motif: INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-22T08:19:02.486554356Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab239edcdc43299e2f2bf11
+2026-09-22T08:19:02.486561326Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T08:19:02.486565936Z [inf]  [CabupayPaymentService] Vérification du statut pour: 9cc08739-8529-434f-bbdd-58ae0402f0c8
+2026-09-22T08:19:06.862336946Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab239edcdc43299e2f2bf11 | Statut: COMPLETED
+2026-09-22T08:19:07.239847147Z [err]  ❌ Échec envoi notification WhatsApp via Cabupay: { success: false, message: 'Authentication Error' }
+2026-09-22T08:19:07.239853126Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab239edcdc43299e2f2bf11
+2026-09-22T08:19:07.343890076Z [inf]  [Paiement Réussi] Commande #6ab239edcdc43299e2f2bf11 mise à jour en COMPLETED
+2026-09-22T08:35:48.708940469Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T08:35:48.708950679Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T08:36:28.786561509Z [inf]  [CabupayPayoutService] Envoi de la demande d'initiation... 6ab23e0bcdc43299e2f2bf6b
+2026-09-22T08:36:28.786571329Z [inf]  [CabupayPayoutService] Retrait initié avec succès !
+2026-09-22T08:36:31.675839979Z [inf]  [CabupayPayoutService Webhook] Notification reçue pour Payout: a30b308d-18bf-4932-a9c2-9364290823a8 | Statut: COMPLETED
+2026-09-22T08:36:31.969369751Z [inf]  [Payout Webhook] Retrait 6ab23e0bcdc43299e2f2bf6b complété
+2026-09-22T09:18:08.105514487Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T09:18:08.105520157Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T09:26:32.624229542Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T09:26:32.624235772Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T09:26:32.624241722Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T09:26:32.624247052Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T09:26:32.624252782Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T09:26:32.624258252Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T09:26:32.624263542Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T09:26:32.624268842Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T09:26:32.624273822Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T09:26:32.624279571Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T09:26:32.624285701Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T09:56:42.906585462Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T09:56:42.906591262Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T09:56:42.906595322Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T09:56:42.906599452Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T09:56:42.906603042Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T09:56:42.906607462Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T09:56:42.906614012Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T09:56:42.906617411Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T09:56:42.906620991Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T09:56:42.906624631Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T09:56:42.906628261Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T10:00:44.328082711Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T10:00:44.328088301Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T10:00:44.328094001Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T10:00:44.328097341Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:00:44.328100461Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T10:00:44.328104011Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T10:00:44.328107901Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:00:44.328111191Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T10:00:44.328114101Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T10:00:44.328116900Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T10:00:44.328119650Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T10:00:44.328122700Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T10:00:44.328125630Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T10:00:44.328128920Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T10:00:44.328131950Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:00:44.328135000Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T10:00:44.328137850Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T10:00:44.328142220Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:00:44.328953253Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T10:00:44.328957903Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T10:00:44.328961383Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T10:00:44.328964383Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T10:00:44.328967463Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T10:00:44.328971143Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T10:00:44.328974352Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T10:00:44.328977462Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:00:44.328980922Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T10:00:44.328983952Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T10:00:44.328987152Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:00:44.328990402Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T10:00:44.328994792Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T10:00:44.328997982Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T10:00:44.329000842Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T10:02:24.855424498Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T10:02:24.855439168Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T10:02:24.855445138Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T10:02:24.855449608Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:02:24.855457368Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T10:02:24.855462208Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T10:02:24.855466348Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:02:24.855472398Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T10:02:24.855476548Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T10:02:24.855480988Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T10:02:24.855484387Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T10:02:27.014174187Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T10:02:27.014183917Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T10:02:27.014188677Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T10:02:27.014193147Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:02:27.014197927Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T10:02:27.014207347Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T10:02:27.014212467Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:02:27.014216537Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T10:02:27.014220606Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T10:02:27.014224686Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T10:02:27.014229126Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T10:05:48.582004055Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T10:05:48.582014065Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T10:05:48.582023385Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T10:05:48.582028635Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:05:48.582033175Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T10:05:48.582037704Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T10:05:48.582042054Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T10:05:48.582046584Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T10:05:48.582051114Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T10:05:48.582055684Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T10:05:48.582059774Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T11:11:50.752440875Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2626fcdc43299e2f2c05a
+2026-09-22T11:11:50.752451925Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T11:11:50.752458164Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16c23de5-7ea1-4c54-a826-b09cda378c05
+2026-09-22T11:12:10.493771208Z [inf]  [CabupayPaymentService] Vérification du statut pour: 16c23de5-7ea1-4c54-a826-b09cda378c05
+2026-09-22T11:12:10.493778558Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab2626fcdc43299e2f2c05a | Statut: FAILED
+2026-09-22T11:12:10.493782368Z [inf]  [handleCabupayWebhook]: failureReason INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-22T11:12:10.493785618Z [err]  [Paiement Échoué] Commande #6ab2626fcdc43299e2f2c05a - Motif: INSUFFICIENT_BALANCE: The customer does not have enough funds to complete the payment.
+2026-09-22T11:37:55.554616398Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab26890cdc43299e2f2c078
+2026-09-22T11:37:55.554625428Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T11:37:55.554632038Z [inf]  [CabupayPaymentService] Vérification du statut pour: cf5b4e6a-4d0a-4265-af63-3136e57de8a5
+2026-09-22T11:38:15.371941766Z [inf]  [CabupayPaymentService] Vérification du statut pour: cf5b4e6a-4d0a-4265-af63-3136e57de8a5
+2026-09-22T11:38:15.371954176Z [inf]  [CabupayPaymentService] Vérification du statut pour: cf5b4e6a-4d0a-4265-af63-3136e57de8a5
+2026-09-22T11:38:15.371960086Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab26890cdc43299e2f2c078 | Statut: FAILED
+2026-09-22T11:38:15.371964776Z [inf]  [Webhook Cabupay] Commande #6ab26890cdc43299e2f2c078 déjà en statut final (FAILED). Ignoré.
+2026-09-22T11:54:54.929295575Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab26c86cdc43299e2f2c096
+2026-09-22T11:54:54.929305665Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T11:54:54.929311595Z [inf]  [CabupayPaymentService] Vérification du statut pour: 857b8965-8f35-412d-b98b-835f92e73e2f
+2026-09-22T11:55:01.448573401Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab26c86cdc43299e2f2c096 | Statut: COMPLETED
+2026-09-22T11:55:01.960512336Z [err]  ❌ Échec envoi notification WhatsApp via Cabupay: { success: false, message: 'Authentication Error' }
+2026-09-22T11:55:01.960519006Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab26c86cdc43299e2f2c096
+2026-09-22T11:55:01.960522766Z [inf]  [Paiement Réussi] Commande #6ab26c86cdc43299e2f2c096 mise à jour en COMPLETED
+2026-09-22T12:12:41.662720611Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T12:12:41.662732331Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T12:12:41.662738831Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T12:12:41.662744541Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:12:41.662753091Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T12:12:41.662759141Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T12:12:41.662764881Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:12:41.662771630Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T12:12:41.662776760Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T12:12:41.662781370Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T12:12:41.662785750Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T12:34:54.490375734Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T12:34:54.490380384Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T12:34:54.490384904Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T12:34:54.490388654Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:34:54.490392154Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T12:34:54.490395384Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T12:34:54.490398744Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:34:54.490402234Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T12:34:54.490406144Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T12:34:54.490409904Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T12:34:54.490415544Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T12:35:44.310018738Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T12:35:44.310018758Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T12:35:44.310029578Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T12:35:44.310030848Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T12:35:44.310037358Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T12:35:44.310043168Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T12:35:44.310043968Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:35:44.310048068Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T12:35:44.310053648Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T12:35:44.310057708Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:36:24.493869193Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T12:36:24.493869223Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:36:24.493881423Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T12:36:24.493883053Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T12:36:24.493888093Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T12:36:24.493890683Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T12:36:24.493895693Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:36:24.493897313Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T12:36:24.493901083Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T12:36:24.493907003Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T12:36:24.493908263Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T12:38:04.909593862Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T12:38:04.909605222Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T12:38:04.909607402Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T12:38:04.909614362Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T12:38:04.909618902Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T12:38:04.909622682Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:38:04.909627052Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T12:38:04.909632241Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T12:38:04.909635821Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:38:04.909639091Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T12:38:04.909642371Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T12:48:31.699039963Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T12:48:31.699152832Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T12:48:31.699172901Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T12:48:31.699177801Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T12:48:31.699183851Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:48:31.699188281Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T12:48:31.699195641Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T12:48:31.699200811Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T12:48:31.699204501Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T12:48:31.699209361Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T12:48:31.699214561Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T13:51:36.399015817Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab287e7cdc43299e2f2c0e8
+2026-09-22T13:51:36.399021247Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T13:51:37.307128080Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:40.339702515Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:43.382185471Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:46.075703517Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:49.105635087Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:52.120067171Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:55.097541099Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:58.123563077Z [inf]  [CabupayPaymentService] Vérification du statut pour: 0bf3bf51-3f1a-4471-9187-df07b4d80726
+2026-09-22T13:51:59.670310548Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab287e7cdc43299e2f2c0e8 | Statut: COMPLETED
+2026-09-22T13:51:59.970193944Z [err]  ❌ Échec envoi notification WhatsApp via Cabupay: { success: false, message: 'Authentication Error' }
+2026-09-22T13:51:59.970201074Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab287e7cdc43299e2f2c0e8
+2026-09-22T13:52:00.079456614Z [inf]  [Paiement Réussi] Commande #6ab287e7cdc43299e2f2c0e8 mise à jour en COMPLETED
+2026-09-22T13:53:40.379593367Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2885ecdc43299e2f2c133
+2026-09-22T13:53:40.379600227Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T13:53:40.379605827Z [inf]  [CabupayPaymentService] Vérification du statut pour: aeade3e1-6c22-4abd-861d-0332f3860b7c
+2026-09-22T13:53:40.379611027Z [inf]  [CabupayPaymentService] Vérification du statut pour: aeade3e1-6c22-4abd-861d-0332f3860b7c
+2026-09-22T13:53:42.183020778Z [inf]  [CabupayPaymentService] Vérification du statut pour: aeade3e1-6c22-4abd-861d-0332f3860b7c
+2026-09-22T13:53:45.448343478Z [inf]  [CabupayPaymentService] Vérification du statut pour: aeade3e1-6c22-4abd-861d-0332f3860b7c
+2026-09-22T13:53:48.215103097Z [inf]  [CabupayPaymentService] Vérification du statut pour: aeade3e1-6c22-4abd-861d-0332f3860b7c
+2026-09-22T13:53:51.213224739Z [inf]  [CabupayPaymentService] Vérification du statut pour: aeade3e1-6c22-4abd-861d-0332f3860b7c
+2026-09-22T13:53:54.107582426Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab2885ecdc43299e2f2c133 | Statut: COMPLETED
+2026-09-22T13:53:54.208851565Z [inf]  [CabupayPaymentService] Vérification du statut pour: aeade3e1-6c22-4abd-861d-0332f3860b7c
+2026-09-22T13:53:54.537576805Z [err]  ❌ Échec envoi notification WhatsApp via Cabupay: { success: false, message: 'Authentication Error' }
+2026-09-22T13:53:54.537593225Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab2885ecdc43299e2f2c133
+2026-09-22T13:53:54.553863434Z [inf]  [Paiement Réussi] Commande #6ab2885ecdc43299e2f2c133 mise à jour en COMPLETED
+2026-09-22T13:55:14.472907051Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab288becdc43299e2f2c16d
+2026-09-22T13:55:14.472912191Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T13:55:14.472916221Z [inf]  [CabupayPaymentService] Vérification du statut pour: 484382b2-46eb-4413-905d-e693884de4d6
+2026-09-22T13:55:15.554172312Z [inf]  [CabupayPaymentService] Vérification du statut pour: 484382b2-46eb-4413-905d-e693884de4d6
+2026-09-22T13:55:18.531025722Z [inf]  [CabupayPaymentService] Vérification du statut pour: 484382b2-46eb-4413-905d-e693884de4d6
+2026-09-22T13:55:21.542424390Z [inf]  [CabupayPaymentService] Vérification du statut pour: 484382b2-46eb-4413-905d-e693884de4d6
+2026-09-22T13:55:24.567426204Z [inf]  [CabupayPaymentService] Vérification du statut pour: 484382b2-46eb-4413-905d-e693884de4d6
+2026-09-22T13:55:27.529098783Z [inf]  [CabupayPaymentService] Vérification du statut pour: 484382b2-46eb-4413-905d-e693884de4d6
+2026-09-22T13:55:29.071643553Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab288becdc43299e2f2c16d | Statut: COMPLETED
+2026-09-22T13:55:29.322040089Z [err]  ❌ Échec envoi notification WhatsApp via Cabupay: { success: false, message: 'Authentication Error' }
+2026-09-22T13:55:29.322045449Z [inf]  [WhatsApp] Notification envoyée avec succès pour la commande #6ab288becdc43299e2f2c16d
+2026-09-22T13:55:29.635009064Z [inf]  [Paiement Réussi] Commande #6ab288becdc43299e2f2c16d mise à jour en COMPLETED
+2026-09-22T14:43:12.609292983Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T14:43:12.609303283Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T14:44:22.557606075Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T14:44:22.662789378Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T17:22:11.730789740Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T17:22:11.730792660Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T17:22:11.730795530Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T17:22:11.730798760Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T17:22:11.730801530Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T17:22:11.730804500Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T17:22:11.730806980Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T17:22:11.730810100Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T17:22:11.730812780Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T17:22:11.730815370Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T17:22:11.730817689Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T19:25:04.795477156Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T19:25:04.795482816Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T19:25:04.795488356Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T19:25:04.795492936Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T19:25:04.795499896Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T19:25:04.795505286Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T19:25:04.795511336Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T19:25:04.795516406Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T19:25:04.795521936Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T19:25:04.795527935Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T19:25:04.795533465Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T19:26:44.676136110Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T19:26:44.676148850Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T19:26:44.676163660Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T19:26:44.676169360Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T19:26:44.676174470Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T19:26:44.676185710Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T19:26:44.676191269Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T19:26:44.676196449Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T19:26:44.676200899Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T19:26:44.676206139Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T19:26:44.676211589Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T20:10:51.046894221Z [inf]  [CabupayBalanceService] Récupération de tous les soldes...
+2026-09-22T20:10:51.401873521Z [inf]  [CabupayBalanceService] Soldes récupérés avec succès !
+2026-09-22T20:45:59.006902374Z [inf]  [CabupayPaymentService] Vérification du statut pour: 857b8965-8f35-412d-b98b-835f92e73e2f
+2026-09-22T20:46:59.066848351Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2e939cdc43299e2f2c2b6
+2026-09-22T20:46:59.066854361Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T20:46:59.066858011Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:46:59.066862091Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:46:59.066865541Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:47:00.897191272Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:47:03.277611279Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:47:06.323143000Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:47:09.306408601Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:47:12.305932236Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:47:15.312907150Z [inf]  [CabupayPaymentService] Vérification du statut pour: 50b31605-6f41-49cb-94c6-9ebe0a3ddaf9
+2026-09-22T20:47:55.736157437Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2e979cdc43299e2f2c2d8
+2026-09-22T20:47:55.736167967Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T20:47:55.900813032Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:47:58.932798123Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:01.930471456Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:02.453239009Z [inf]  [CabupayPaymentService Webhook] Notification reçue pour Ref: 6ab2e939cdc43299e2f2c2b6 | Statut: FAILED
+2026-09-22T20:48:02.551464185Z [inf]  [handleCabupayWebhook]: failureReason PAYMENT_NOT_APPROVED: Authorization not approved in time.
+2026-09-22T20:48:02.953398819Z [err]  [Paiement Échoué] Commande #6ab2e939cdc43299e2f2c2b6 - Motif: PAYMENT_NOT_APPROVED: Authorization not approved in time.
+2026-09-22T20:48:04.942547883Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:07.941755018Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:10.980230399Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:13.960197592Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:16.973590773Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:20.125849021Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:23.147564662Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:26.172853022Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:29.213672105Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:32.314552687Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:35.316072363Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:38.359667154Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:41.416718118Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:44.420532187Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:47.408179409Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:50.474694948Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:53.448398959Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:56.396322565Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:48:59.417294372Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:02.443261594Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:05.608859271Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:08.644283410Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:09.895635481Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:12.954615187Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:15.912187715Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:18.958233228Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:20.425379109Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:49:22.531290300Z [inf]  [CabupayPaymentService] Vérification du statut pour: 143eebbf-de8c-4da1-859a-c16c702afe2f
+2026-09-22T20:50:12.564747621Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2e9ffcdc43299e2f2c34b
+2026-09-22T20:50:12.564760201Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T20:50:14.832565853Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2ea06cdc43299e2f2c34e
+2026-09-22T20:50:15.650867657Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T20:50:35.431148336Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2ea15cdc43299e2f2c351
+2026-09-22T20:50:35.431153926Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T20:50:36.952343486Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2ea1ccdc43299e2f2c354
+2026-09-22T20:50:37.652935012Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T20:51:37.669129085Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2ea57cdc43299e2f2c367
+2026-09-22T20:51:37.669135225Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !
+2026-09-22T20:52:07.733311862Z [err]  Auth middleware error: JsonWebTokenError: jwt malformed
+2026-09-22T20:52:07.733322862Z [err]      at module.exports [as verify] (/app/node_modules/jsonwebtoken/verify.js:70:17)
+2026-09-22T20:52:07.733328322Z [err]      at authMiddleware (/app/dist/middlewares/authMiddleware.js:16:48)
+2026-09-22T20:52:07.733332952Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T20:52:07.733336972Z [err]      at next (/app/node_modules/express/lib/router/route.js:149:13)
+2026-09-22T20:52:07.733341312Z [err]      at Route.dispatch (/app/node_modules/express/lib/router/route.js:119:3)
+2026-09-22T20:52:07.733345752Z [err]      at Layer.handle [as handle_request] (/app/node_modules/express/lib/router/layer.js:95:5)
+2026-09-22T20:52:07.733349162Z [err]      at /app/node_modules/express/lib/router/index.js:284:15
+2026-09-22T20:52:07.733352832Z [err]      at Function.process_params (/app/node_modules/express/lib/router/index.js:346:12)
+2026-09-22T20:52:07.733356672Z [err]      at next (/app/node_modules/express/lib/router/index.js:280:10)
+2026-09-22T20:52:07.733360042Z [err]      at Function.handle (/app/node_modules/express/lib/router/index.js:175:3)
+2026-09-22T20:53:27.771237118Z [inf]  [CabupayPaymentService] Envoi de la demande d'initiation... 6ab2eac6cdc43299e2f2c38b
+2026-09-22T20:53:27.771254928Z [inf]  [CabupayPaymentService] Dépôt initié avec succès !

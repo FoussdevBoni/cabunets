@@ -1,7 +1,6 @@
 import { getOrderStatusLabel as getStatusText, getOrderStatusColor as getStatusColor } from "../../../utils/orderStatus";
 // components/orders/OrderRow.tsx
 import { formatDate } from "../../../functions/formatDate";
-;
 import { MessageCircle, Check, Clock,  } from "lucide-react";
 import { Order } from "../../../utils/database";
 import TableRow from "../../ui/TableRow";

@@ -15,5 +15,5 @@ export function getOrderStatusColor(status?: string) {
   }
 }
 export const canProcessOrder = (status?: string) => normalizeOrderStatus(status) === "PENDING";
-export const canCancelOrder = (status?: string) => ["PENDING", "FAILED"].includes(normalizeOrderStatus(status) ?? "");
+export const canCancelOrder = (status?: string) => normalizeOrderStatus(status) === "FAILED";
 export const canDeliverOrder = (status?: string) => normalizeOrderStatus(status) === "COMPLETED";
