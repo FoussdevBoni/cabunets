@@ -26,6 +26,8 @@ type Summary = {
     sales: string | null;
     todayOrders: number;
     todaySales: string | null;
+    yesterdayOrders: number;
+    yesterdaySales: string | null;
   }[];
   wallet: null | {
     currency: string;
@@ -129,6 +131,12 @@ export default function DashboardFinancialSummary() {
             </div>)}
           </div>
         </> : <p className="mt-3 text-sm text-gray-700">Aucune vente enregistrée aujourd’hui.</p>}
+        {periods.some(p => p.yesterdayOrders > 0) && <div className="mt-4 border-t border-orange-200 pt-3">
+          <p className="text-sm font-medium text-gray-700">Pour comparer avec hier</p>
+          {periods.filter(p => p.yesterdayOrders > 0).map(p => <p key={p.currency} className="mt-1 text-sm text-gray-600">
+            {p.currency} · {orderLabel(p.yesterdayOrders)} · {money(p.yesterdaySales, p.currency)}
+          </p>)}
+        </div>}
       </div>}
       <h3 className="mb-3 text-lg font-semibold text-gray-900">Toutes les ventes</h3>
       <p className="mb-3 text-sm text-gray-600">
@@ -160,10 +168,20 @@ export default function DashboardFinancialSummary() {
         <div className="mt-3 space-y-3">
           {Array.from(new Set(periods.map(p => p.month))).map(month => <div key={month} className="rounded-xl bg-gray-50 p-3">
             <h4 className="font-semibold capitalize text-gray-900">{monthLabel(month)}</h4>
-            {periods.filter(p => p.month === month).map(p => <div key={p.currency} className="mt-2 flex flex-wrap justify-between gap-2 text-sm">
-              <span className="text-gray-600">{orderLabel(p.orders)} · {p.currency}</span>
-              <span className="font-semibold text-gray-900">{money(p.sales, p.currency)}</span>
-            </div>)}
+            {periods.filter(p => p.month === month).map(p => {
+              const maximum = Math.max(0, ...periods.filter(other => other.currency === p.currency)
+                .map(other => Number(other.sales) || 0));
+              const percent = maximum > 0 ? Math.min(100, Math.max(0, (Number(p.sales) || 0) / maximum * 100)) : 0;
+              return <div key={p.currency} className="mt-3">
+                <div className="flex flex-wrap justify-between gap-2 text-sm">
+                  <span className="text-gray-600">{orderLabel(p.orders)} · {p.currency}</span>
+                  <span className="font-semibold text-gray-900">{money(p.sales, p.currency)}</span>
+                </div>
+                <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-gray-200">
+                  <div className="h-full rounded-full bg-orange-500" style={{ width: `${percent}%` }} />
+                </div>
+              </div>;
+            })}
           </div>)}
         </div>
       </details>}
