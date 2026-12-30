@@ -1,7 +1,7 @@
-import { getErrorDetails } from "../../../utils/errorDetails";
 // pages/admin/WalletsPage.tsx
 import React, { useState } from 'react';
-import useWallet, { IWalletInfo } from '../../../hooks/wallet/useWallet';
+import { IWalletInfo } from '../../../hooks/wallet/useWallet';
+import useAdminWalletOverview from '../../../hooks/wallet/useAdminWalletOverview';
 import {
   Search,
   RefreshCw,
@@ -11,7 +11,6 @@ import {
   Wallet,
   TrendingUp,
   ArrowUpRight,
-  AlertCircle,
   Banknote,
   Percent,
   Globe,
@@ -22,21 +21,21 @@ import RetraitCommissionModal from '../../../components/features/retraits/Retrai
 export default function WalletsPage() {
   const {
     wallets,
-    loading,
-    error,
-    getAllWallets,
-    clearError,
-    getCabunetWallet,
+    walletsLoading,
+    walletsError,
+    totalSellers,
     cabunetWallet,
+    cabunetLoading,
     pawaPayBalances,
-    getPawaPayBalances,
-  } = useWallet();
+    pawaPayLoading,
+    pawaPayError,
+    refresh,
+  } = useAdminWalletOverview();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortField, setSortField] = useState<string>('totalInDisplay.wallet');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set());
   const [commissionModalOpen, setCommissionModalOpen] = useState(false);
-  const [withdrawLoading, setWithdrawLoading] = useState(false);
   const [withdrawError, setWithdrawError] = useState<string | null>(null);
 
   const navigate = useNavigate();
@@ -46,19 +45,8 @@ export default function WalletsPage() {
   };
 
   const onSuccess = async () => {
-    try {
-      setWithdrawLoading(true);
-      setWithdrawError(null);
-      await getAllWallets();
-      await getCabunetWallet();
-      await getPawaPayBalances();
-    } catch (err: unknown) {
-      const requestErrorDetails = getErrorDetails(err);
-      setWithdrawError(requestErrorDetails?.message || 'Échec du retrait de commission');
-      throw err;
-    } finally {
-      setWithdrawLoading(false);
-    }
+    setWithdrawError(null);
+    refresh();
   };
 
 
@@ -121,39 +109,16 @@ export default function WalletsPage() {
 
   const totalWallet = wallets.reduce((sum, w) => sum + w.totalInDisplay.wallet, 0);
   const totalCA = wallets.reduce((sum, w) => sum + w.totalInDisplay.ca, 0);
-  const totalCommission = wallets.reduce((sum, w) => sum + w.totalInDisplay.commission, 0);
   const totalRetraits = wallets.reduce((sum, w) => sum + (w.totalInDisplay.retraits || 0), 0);
 
-  if (loading && wallets.length === 0) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="h-12 w-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="bg-red-50 border border-red-200 rounded-xl p-6 max-w-md">
-          <div className="flex items-center gap-3 mb-4">
-            <AlertCircle className="h-8 w-8 text-red-600" />
-            <h2 className="text-lg font-bold text-red-800">Erreur</h2>
-          </div>
-          <p className="text-red-700">{error}</p>
-          <button
-            onClick={() => {
-              clearError();
-              getAllWallets();
-            }}
-            className="mt-4 bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700"
-          >
-            Réessayer
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const totalsReady = !walletsLoading && !walletsError;
+  const sellerCurrency = wallets[0]?.totalInDisplay.currency;
+  const totalLabel = (value: number) => totalsReady && sellerCurrency
+    ? `${value.toLocaleString('fr-FR')} ${sellerCurrency}`
+    : totalsReady && totalSellers === 0 ? 'Aucun vendeur' : walletsLoading ? 'Chargement…' : 'Indisponible';
+  const platformLabel = (value?: number) => cabunetWallet && value !== undefined
+    ? `${value.toLocaleString('fr-FR')} ${cabunetWallet.currency}`
+    : cabunetLoading ? 'Chargement…' : 'Indisponible';
 
   return (
     <div className="min-h-screen bg-gray-50 p-6">
@@ -167,18 +132,14 @@ export default function WalletsPage() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setCommissionModalOpen(true)}
-              disabled={totalCommission <= 0}
+              disabled={!cabunetWallet || cabunetWallet.disponible <= 0}
               className="flex items-center gap-2 px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Percent className="h-4 w-4" />
               Retirer la commission
             </button>
             <button
-              onClick={() => {
-                getAllWallets();
-                getCabunetWallet();
-                getPawaPayBalances();
-              }}
+              onClick={refresh}
               className="flex items-center gap-2 px-4 py-2 bg-white border rounded-lg hover:bg-gray-50"
             >
               <RefreshCw className="h-4 w-4" />
@@ -194,7 +155,7 @@ export default function WalletsPage() {
               <div>
                 <p className="text-sm text-gray-500">Total disponible des portefeuilles des vendeurs</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {totalWallet.toLocaleString()} {wallets[0]?.totalInDisplay.currency || 'CDF'}
+                  {totalLabel(totalWallet)}
                 </p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-primary/10 flex items-center justify-center">
@@ -208,7 +169,7 @@ export default function WalletsPage() {
               <div>
                 <p className="text-sm text-gray-500">Chiffre d'affaires total</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {totalCA.toLocaleString()} {wallets[0]?.totalInDisplay.currency || 'CDF'}
+                  {totalLabel(totalCA)}
                 </p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-green-100 flex items-center justify-center">
@@ -222,7 +183,7 @@ export default function WalletsPage() {
               <div>
                 <p className="text-sm text-gray-500">Commission totale restante</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {cabunetWallet?.disponible.toLocaleString()} {wallets[0]?.totalInDisplay.currency || 'CDF'}
+                  {platformLabel(cabunetWallet?.disponible)}
                 </p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-orange-100 flex items-center justify-center">
@@ -236,7 +197,7 @@ export default function WalletsPage() {
               <div>
                 <p className="text-sm text-gray-500">Total des retraits des vendeurs</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {totalRetraits.toLocaleString()} {wallets[0]?.totalInDisplay.currency || 'CDF'}
+                  {totalLabel(totalRetraits)}
                 </p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center">
@@ -250,7 +211,7 @@ export default function WalletsPage() {
               <div>
                 <p className="text-sm text-gray-500">Total des retraits de commission</p>
                 <p className="text-2xl font-bold text-gray-900">
-                  {cabunetWallet?.retiree.toLocaleString()} {wallets[0]?.totalInDisplay.currency || 'CDF'}
+                  {platformLabel(cabunetWallet?.retiree)}
                 </p>
               </div>
               <div className="h-12 w-12 rounded-lg bg-blue-100 flex items-center justify-center">
@@ -261,7 +222,7 @@ export default function WalletsPage() {
         </div>
 
         {/* Soldes PawaPay */}
-        {pawaPayBalances.length > 0 && (
+        {(
           <div className="bg-white rounded-xl border p-6 mb-8">
             <div className="flex items-center gap-3 mb-4">
               <div className="h-10 w-10 rounded-lg bg-indigo-100 flex items-center justify-center">
@@ -272,6 +233,9 @@ export default function WalletsPage() {
                 <p className="text-sm text-gray-500">Soldes réels disponibles chez PawaPay</p>
               </div>
             </div>
+            {pawaPayLoading ? <p role="status" className="text-sm text-gray-600">Chargement des soldes PawaPay…</p>
+              : pawaPayError ? <p className="text-sm text-gray-600">Les soldes PawaPay sont momentanément indisponibles. Vous pouvez actualiser la page.</p>
+              : pawaPayBalances.length === 0 ? <p className="text-sm text-gray-600">Aucun solde PawaPay disponible pour le moment.</p> : null}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {pawaPayBalances.map((balance) => (
                 <div
@@ -380,8 +344,9 @@ export default function WalletsPage() {
               <tbody className="divide-y divide-gray-200">
                 {sortedWallets.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
-                      Aucun vendeur trouvé
+                    <td colSpan={5} role="status" className="px-4 py-8 text-center text-gray-500">
+                      {walletsLoading ? "Chargement des vendeurs…" : walletsError
+                        ? "Impossible de charger les vendeurs pour le moment." : "Aucun vendeur trouvé"}
                     </td>
                   </tr>
                 ) : (
@@ -548,7 +513,9 @@ export default function WalletsPage() {
             </table>
           </div>
           <div className="px-4 py-3 border-t bg-gray-50 text-sm text-gray-500">
-            {sortedWallets.length} vendeur{sortedWallets.length > 1 ? 's' : ''}
+            {walletsLoading ? <span role="status">{wallets.length}{totalSellers !== null ? ` sur ${totalSellers}` : ''} vendeurs chargés. Chargement en cours…</span>
+              : walletsError ? <span>Chargement interrompu. <button type="button" onClick={refresh} className="font-medium text-primary underline">Réessayer</button></span>
+              : `${sortedWallets.length} vendeur${sortedWallets.length > 1 ? 's' : ''}`}
           </div>
         </div>
       </div>
@@ -561,9 +528,9 @@ export default function WalletsPage() {
           setWithdrawError(null);
         }}
         onSuccess={onSuccess}
-        montantDisponible={totalCommission}
-        devise={wallets[0]?.totalInDisplay.currency || 'CDF'}
-        loading={withdrawLoading}
+        montantDisponible={cabunetWallet?.disponible ?? 0}
+        devise={cabunetWallet?.currency || sellerCurrency || 'CDF'}
+        loading={false}
         error={withdrawError}
       />
     </div>
