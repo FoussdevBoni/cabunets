@@ -98,13 +98,13 @@ test("B3-F withdrawal recovery on isolated MongoDB", { timeout: 180000 }, async 
       assert.equal(await callback(w, "COMPLETED"), 409);
       assert.equal((await Retrait.findById(w._id))?.reconciliation?.reviewReason, "CONFLICTING_RESULTS");
     });
-    await t.test("mismatched and historical evidence never releases funds", async () => {
+    await t.test("mismatched evidence and missing initiation state retain funds", async () => {
       const w = await create(); answer = response(w, "FAILED"); answer.data.currency = "USD";
       const checked = await checkWithdrawal(String(w._id));
       assert.equal(checked?.status, "ACCEPTED"); assert.equal(checked?.reconciliation?.reviewRequired, true);
       const legacy = await create({ financialSnapshot: undefined });
       assert.equal(await callback(legacy, "FAILED"), 200);
-      assert.equal((await Retrait.findById(legacy._id))?.status, "ACCEPTED");
+      assert.equal((await Retrait.findById(legacy._id))?.status, "REJECTED");
       const historic = await create({ payoutInitiationState: undefined });
       assert.equal(await callback(historic, "FAILED"), 200);
       assert.equal((await Retrait.findById(historic._id))?.reconciliation?.reviewReason, "HISTORICAL_REVIEW_REQUIRED");

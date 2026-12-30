@@ -9,7 +9,7 @@ import { roundMoney } from "./orderFinancialValues";
 import { ConflictError, ValidationError } from "../../utils/errors";
 import { FinancialRefund, reservedRefundStates } from "../../models/FinancialRefund";
 import { RefundAdjustment } from "../../models/RefundAdjustment";
-import { historicalEffects, historicalReviewEnabled, unreviewedIncome } from "./historicalEffects";
+import { historicalEffects } from "./historicalEffects";
 import { HistoricalDecision } from "../../models/HistoricalDecision";
 
 export async function reviewedWithdrawalBase(w: any, setting: ISetting, session?: ClientSession): Promise<number | null> {
@@ -56,13 +56,24 @@ export function withdrawalBase(w: Pick<IRetrait, "amount" | "currency" | "financ
       throw new ConflictError("Valeurs financières du retrait incohérentes. Rapprochement requis.");
     return w.financialSnapshot.baseAmount;
   }
-  // Affichage historique seulement. Une nouvelle réservation exige un rapprochement.
+  // Ancien retrait sans instantané : même conversion que pour son affichage historique.
   return setting.convertToBase(w.amount, w.currency || "CDF");
 }
 
-export function isReserved(w: Pick<IRetrait, "status" | "payoutInitiationState" | "payoutId" | "financialSnapshot">) {
+// Une demande en attente de validation ne réserve rien, même sans instantané.
+// Le filtre et le prédicat doivent couvrir les mêmes états de paiement.
+export const reservedWithdrawalFilter = {
+  $or: [
+    { status: "ACCEPTED" as const },
+    { status: "PENDING" as const, payoutInitiationState: { $in: ["starting", "unknown", "accepted"] as NonNullable<IRetrait["payoutInitiationState"]>[] } },
+    { status: "PENDING" as const, payoutId: { $exists: true, $nin: [null, ""] } },
+    { status: "PENDING" as const, payoutInitiationAt: { $exists: true, $ne: null } },
+  ],
+};
+
+export function isReserved(w: Pick<IRetrait, "status" | "payoutInitiationState" | "payoutId" | "payoutInitiationAt">) {
   return w.status === "ACCEPTED" || (w.status === "PENDING" &&
-    (!w.financialSnapshot || ["starting", "unknown", "accepted"].includes(w.payoutInitiationState || "") || !!w.payoutId));
+    (["starting", "unknown", "accepted"].includes(w.payoutInitiationState || "") || !!w.payoutId || !!w.payoutInitiationAt));
 }
 
 // Lecture cohérente dans la transaction qui réserve le portefeuille.
@@ -77,8 +88,6 @@ export async function availableForReservation(owner: string, session?: ClientSes
     .select("_id price currency commercialSnapshot settlementSnapshot").session(session || null).lean();
   const openings = await FinancialOpening.find({ vendeurId: { $in: sellerIds } }).session(session || null).lean();
   const byOrder = new Map(openings.map(x => [String(x.orderId), x]));
-  if (historicalReviewEnabled() && unreviewedIncome(orders, byOrder))
-    throw new ConflictError("Des ventes historiques doivent être examinées avant un nouveau mouvement.");
   let income = 0;
   for (const order of orders) {
     const snap = byOrder.get(String(order._id)) || order.settlementSnapshot;
@@ -94,20 +103,13 @@ export async function availableForReservation(owner: string, session?: ClientSes
   let reservedRefunds = 0;
   for (const w of withdrawals) {
     if (String(w._id) === excludeId || (w.status !== "COMPLETED" && !isReserved(w))) continue;
-    const base = await reviewedWithdrawalBase(w, setting, session);
-    if (base === null)
-      throw new ConflictError("Un retrait historique engagé ou terminé nécessite un rapprochement financier.");
+    const base = (await reviewedWithdrawalBase(w, setting, session)) ?? withdrawalBase(w, setting);
+    if (!Number.isFinite(base) || base <= 0)
+      throw new ConflictError("Montant du retrait historique invalide.");
     debits += base;
     if (isReserved(w)) reservedWithdrawals += base;
   }
   if (platform) {
-    if (historicalReviewEnabled()) {
-      const legacy = await Retrait.find({ type: { $ne: "cabunet" }, financialSnapshot: null,
-        status: { $in: ["COMPLETED", "ACCEPTED", "PENDING"] } }).session(session || null).lean();
-      for (const w of legacy) if ((w.status === "COMPLETED" || isReserved(w)) &&
-        await reviewedWithdrawalBase(w, setting, session) === null)
-        throw new ConflictError("Un retrait historique doit être examiné avant un nouveau mouvement.");
-    }
     const sellerWithdrawals = await Retrait.find({ type: "vendeur", "financialFeeSnapshot.platformFeeBase": { $gt: 0 } }).session(session || null);
     for (const w of sellerWithdrawals)
       if (w.status === "COMPLETED" || isReserved(w)) {

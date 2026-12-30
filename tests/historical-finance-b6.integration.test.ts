@@ -57,7 +57,8 @@ test("B6 décisions historiques sur replica isolé", { timeout: 360000 }, async 
       assert.equal(report.rows.find((r: any) => r.sourceId === orderId)?.classification, "estimated");
       assert.equal(await HistoricalDecision.countDocuments(), 0);
       assert.equal(await FinancialOpening.countDocuments(), 0);
-      await assert.rejects(availableForReservation(owner));
+      assert.equal((await availableForReservation(owner)).available, 90);
+      assert.equal((await walletService.getWalletDisponible(sellerId)).totalInBase.wallet, 90);
       const filtered = await svc.diagnoseHistorical(owner, { classification: "unknown", limit: "1" });
       assert.equal(filtered.rows.length, 0);
     });
@@ -97,7 +98,9 @@ test("B6 décisions historiques sur replica isolé", { timeout: 360000 }, async 
     await t.test("retrait incertain conservé et conversion historique documentée", async () => {
       const w: any = await Retrait.create({ vendeurId: sellerId, type: "vendeur", amount: 20, currency: "USD",
         status: "PENDING", methodPayment: { type: "Momo", number: "test", intitule: "test" } });
-      await assert.rejects(availableForReservation(owner));
+      assert.equal((await availableForReservation(owner)).available, 90);
+      await Retrait.updateOne({ _id: w._id }, { $set: { payoutInitiationState: "unknown", payoutInitiationAt: new Date() } });
+      assert.equal((await availableForReservation(owner)).available, 70);
       await approve({ requestId: randomUUID(), owner, kind: "withdrawal", sourceKind: "withdrawal", sourceId: String(w._id),
         classification: "calculable", reason: "Débit et taux justifiés", evidenceId: await evidence(5), rate: "1", walletDebit: "20" });
       assert.equal((await availableForReservation(owner)).available, 70);

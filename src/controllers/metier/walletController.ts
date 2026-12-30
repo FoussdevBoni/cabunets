@@ -43,8 +43,6 @@ export const checkRetrait = async (req: Request, res: Response) => {
     const setting = await Setting.getDefault();
     const quote = withdrawalQuote(setting, String(currency || "CDF").toUpperCase());
     const wallet = await walletService.getWalletDisponible(vendeurId);
-    if (wallet.legacyWithdrawalReviewRequired)
-      return res.status(409).json({ success: false, message: "Un retrait historique doit être rapproché avant un nouveau retrait." });
     const maxRetirable = Math.floor((wallet.totalInBase.wallet * quote.rate + 1e-8) * 100) / 100;
     if (amount === 0) return res.json({ success: true, data: { ...quote, maxRetirable } });
     if (typeof amount !== "number" || !Number.isFinite(amount) || amount <= 0) {

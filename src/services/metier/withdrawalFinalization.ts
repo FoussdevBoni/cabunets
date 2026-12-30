@@ -26,18 +26,22 @@ export async function applyVerifiedWithdrawal(p: PayoutEvidence): Promise<number
     return 409;
   }
   if (!(w.status === "ACCEPTED" || w.status === "PENDING" && (w.payoutInitiationState || w.payoutId))) return 409;
+  const legacy = !w.financialSnapshot;
   if (!w.payoutInitiationState || w.type === "vendeur" && !w.vendeurId) {
     await Retrait.updateOne({ _id: w._id, status: { $in: ["PENDING", "ACCEPTED"] } }, {
       $set: { "reconciliation.reviewRequired": true, "reconciliation.reviewReason": "HISTORICAL_REVIEW_REQUIRED" } });
     return 200;
   }
-  if (w.reconciliation?.reviewReason) return 409;
+  const reason = w.reconciliation?.reviewReason;
+  const legacySnapshotReason = legacy && ["HISTORICAL_REVIEW_REQUIRED", "FINANCIAL_REVIEW_REQUIRED"].includes(reason || "");
+  if (reason && !legacySnapshotReason) return 409;
   const snapshot = w.financialSnapshot;
   const setting = await Setting.findOne().select("baseCurrency");
-  if (!snapshot || snapshot.amount !== w.amount || snapshot.currency !== w.currency || !snapshot.recordedAt ||
+  if (legacy ? (!Number.isFinite(w.amount) || w.amount <= 0 || !["CDF", "USD"].includes(w.currency)) :
+    (!snapshot || snapshot.amount !== w.amount || snapshot.currency !== w.currency || !snapshot.recordedAt ||
     !Number.isFinite(snapshot.rate) || snapshot.rate <= 0 || !Number.isFinite(snapshot.baseAmount) ||
     snapshot.baseAmount <= 0 || !setting || snapshot.baseCurrency !== setting.baseCurrency ||
-    roundMoney(Number(w.financialFeeSnapshot?.walletDebit ?? w.amount) / snapshot.rate) !== snapshot.baseAmount) {
+    roundMoney(Number(w.financialFeeSnapshot?.walletDebit ?? w.amount) / snapshot.rate) !== snapshot.baseAmount)) {
     await Retrait.updateOne({ _id: w._id, status: { $in: ["PENDING", "ACCEPTED"] } }, {
       $set: { "reconciliation.reviewRequired": true, "reconciliation.reviewReason": "FINANCIAL_REVIEW_REQUIRED" } });
     return 200;
@@ -61,7 +65,8 @@ export async function applyVerifiedWithdrawal(p: PayoutEvidence): Promise<number
   }
   if (w.type === "vendeur" && w.vendeurId) fields.businessNotification = { state: "pending", nextAt: now, attempts: 0 };
   const updated = await Retrait.findOneAndUpdate({ _id: w._id, status: { $in: ["PENDING", "ACCEPTED"] },
-    "reconciliation.reviewReason": { $exists: false }, ...identity }, { $set: fields }, { returnDocument: "after",
+    "reconciliation.reviewReason": legacySnapshotReason ? reason : { $exists: false }, ...identity },
+    { $set: fields, ...(legacySnapshotReason ? { $unset: { "reconciliation.reviewReason": "" } } : {}) }, { returnDocument: "after",
       writeConcern: { w: "majority", j: true } });
   if (updated) return 200;
   const latest = await Retrait.findById(w._id);

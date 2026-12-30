@@ -142,14 +142,15 @@ export const retraitService = {
     const retrait = await withWithdrawalReservation("vendeur:" + sellerId, async (session, balance) => {
       const current = await Retrait.findById(id).session(session);
       if (!current || current.type !== "vendeur" || String(current.vendeurId) !== sellerId ||
-        current.status !== "PENDING" || current.payoutInitiationState || current.payoutId)
+        current.status !== "PENDING" || current.payoutInitiationState || current.payoutId || current.payoutInitiationAt)
         throw new ConflictError("Le retrait est déjà en cours de traitement ou doit être rapproché.");
-      if (!current.financialSnapshot)
-        throw new ConflictError("Cette ancienne demande doit être rapprochée avant validation.");
       const value = current.financialSnapshot;
-      if (value.baseCurrency !== balance.setting.baseCurrency || value.amount !== current.amount || value.currency !== current.currency)
+      if (value && (value.baseCurrency !== balance.setting.baseCurrency || value.amount !== current.amount || value.currency !== current.currency))
         throw new ConflictError("Valeurs financières du retrait incohérentes.");
-      if (balance.available + 1e-8 < value.baseAmount) throw new ValidationError("Solde insuffisant pour ce retrait.");
+      // Calcul transitoire pour les anciennes demandes, sans écrire d'instantané historique.
+      const baseAmount = value?.baseAmount ?? withdrawalValues(balance.setting, positiveAmount(current.amount),
+        withdrawalCurrency(current.currency)).baseAmount;
+      if (balance.available + 1e-8 < baseAmount) throw new ValidationError("Solde insuffisant pour ce retrait.");
       if (current.financialFeeSnapshot?.platformFeeBase) {
         const platform = await availableForReservation("cabunet", session);
         if (platform.available + 1e-8 < current.financialFeeSnapshot.platformFeeBase)
@@ -157,7 +158,7 @@ export const retraitService = {
       }
       const walletBefore = balance.setting.convertFromBase(balance.available, current.currency);
       const reserved = await Retrait.findOneAndUpdate({
-        _id: id, status: "PENDING" as const, payoutInitiationState: { $exists: false }, payoutId: { $exists: false },
+        _id: id, status: "PENDING" as const, payoutInitiationState: { $exists: false }, payoutId: { $exists: false }, payoutInitiationAt: { $exists: false },
       }, { $set: { payoutInitiationState: "starting", payoutInitiationAt: new Date(), soldeWalletAvant: walletBefore } },
       { returnDocument: "after", session });
       if (!reserved) throw new ConflictError("Le retrait a changé avant l'initiation.");

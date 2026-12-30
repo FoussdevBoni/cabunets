@@ -8,7 +8,7 @@ import { CurrencyService } from "./currencyService";
 import User from "../../models/User";
 import { Vendeur } from "../../models/Vendeur";
 import { FinancialOpening } from "../../models/FinancialOpening";
-import { withdrawalBase, reviewedWithdrawalBase } from "./withdrawalAccounting";
+import { withdrawalBase, reviewedWithdrawalBase, reservedWithdrawalFilter } from "./withdrawalAccounting";
 import { FinancialRefund, reservedRefundStates } from "../../models/FinancialRefund";
 import { RefundAdjustment } from "../../models/RefundAdjustment";
 import { historicalEffects, historicalReviewEnabled, unreviewedIncome } from "./historicalEffects";
@@ -16,6 +16,7 @@ import { historicalEffects, historicalReviewEnabled, unreviewedIncome } from "./
 export interface IWalletInfo {
   historical?: { signedBalance: number; adjustment: number; blocked: boolean; unreviewed: boolean; currency: string };
   legacyWithdrawalReviewRequired: boolean;
+  legacyWithdrawalsPresent: boolean;
   vendeurId: string;
   vendeur?: {
     id: string;
@@ -222,13 +223,8 @@ export class WalletService {
   private async getReservedRetraits(query: Record<string, any>, session?: ClientSession) {
     return Retrait.find({
       ...query,
-      $or: [
-        { status: "ACCEPTED" },
-        { status: "PENDING", payoutInitiationState: { $in: ["starting", "unknown", "accepted"] } },
-        { status: "PENDING", payoutId: { $exists: true, $nin: [null, ""] } },
-        { status: "PENDING", financialSnapshot: null },
-      ],
-    }).select("status payoutId payoutInitiationState amount currency type vendeurId financialSnapshot financialFeeSnapshot").session(session || null).lean();
+      ...reservedWithdrawalFilter,
+    }).select("status payoutId payoutInitiationState payoutInitiationAt amount currency type vendeurId financialSnapshot financialFeeSnapshot").session(session || null).lean();
   }
 
   /**
@@ -284,10 +280,10 @@ export class WalletService {
 
     let retraitsInBase = 0;
     const completed = await Retrait.find({ type: { $ne: "cabunet" }, vendeurId, status: "COMPLETED" }).session(session || null).lean();
-    let legacyWithdrawalReviewRequired = false;
+    let legacyWithdrawalsPresent = false;
     for (const r of completed) {
       const reviewed = await reviewedWithdrawalBase(r, setting, session);
-      if (reviewed === null) legacyWithdrawalReviewRequired = true;
+      if (reviewed === null) legacyWithdrawalsPresent = true;
       retraitsInBase += reviewed ?? withdrawalBase(r, setting);
     }
 
@@ -297,7 +293,7 @@ export class WalletService {
       const currency = retrait.currency || "CDF";
       const amount = Number(retrait.amount) || 0;
       const reviewed = await reviewedWithdrawalBase(retrait, setting, session);
-      if (reviewed === null) legacyWithdrawalReviewRequired = true;
+      if (reviewed === null) legacyWithdrawalsPresent = true;
       reservedRetraitsInBase += reviewed ?? withdrawalBase(retrait as any, setting);
       const previous = reservedByCurrency.get(currency) || { total: 0, count: 0 };
       reservedByCurrency.set(currency, { total: previous.total + amount, count: previous.count + 1 });
@@ -324,8 +320,7 @@ export class WalletService {
     const signedBalance = Math.round((totalNetInBase - retraitsInBase - reservedRetraitsInBase - reservedRefunds +
       adjustmentCredit - adjustmentDebit - pendingDebt + historical.delta) * 100) / 100;
     const unreviewed = historicalReviewEnabled() && unreviewedIncome(orders, openingByOrder);
-    const walletInBase = historical.blocked || unreviewed || (historicalReviewEnabled() && legacyWithdrawalReviewRequired)
-      ? 0 : Math.max(signedBalance, 0);
+    const walletInBase = historical.blocked ? 0 : Math.max(signedBalance, 0);
 
     // 3. Convertir en devise d'affichage
     const totalCaInDisplay = setting.convertFromBase(totalCaInBase, displayCurrency);
@@ -336,10 +331,11 @@ export class WalletService {
     const walletInDisplay = setting.convertFromBase(walletInBase, displayCurrency);
 
     return {
-      historical: { signedBalance, adjustment: historical.delta, blocked: historical.blocked || unreviewed ||
-        (historicalReviewEnabled() && legacyWithdrawalReviewRequired), unreviewed, currency: baseCurrency },
+      historical: { signedBalance, adjustment: historical.delta, blocked: historical.blocked,
+        unreviewed, currency: baseCurrency },
       vendeurId,
-      legacyWithdrawalReviewRequired,
+      legacyWithdrawalReviewRequired: false,
+      legacyWithdrawalsPresent,
       vendeur: vendeurInfos,
       commissionRate: setting.commissionRate,
       ordersCount: orders.length,
@@ -536,11 +532,9 @@ export class WalletService {
     // ✅ Convertir chaque devise vers la devise d'affichage
     const displayCurrency = setting.defaultDisplayCurrency || "CDF";
     let retiree = 0;
-    let legacyPlatformWithdrawal = false;
     const completed = await Retrait.find({ type: "cabunet", status: "COMPLETED" }).session(session || null).lean();
     for (const r of completed) {
       const reviewed = await reviewedWithdrawalBase(r, setting, session);
-      if (reviewed === null) legacyPlatformWithdrawal = true;
       retiree += reviewed ?? withdrawalBase(r, setting);
     }
 
@@ -552,7 +546,6 @@ export class WalletService {
     let reservee = 0;
     for (const retrait of reservations) {
       const reviewed = await reviewedWithdrawalBase(retrait, setting, session);
-      if (reviewed === null) legacyPlatformWithdrawal = true;
       reservee += reviewed ?? withdrawalBase(retrait as any, setting);
     }
     const feeWithdrawals = await Retrait.find({ type: "vendeur", "financialFeeSnapshot.platformFeeBase": { $gt: 0 } })
@@ -576,9 +569,8 @@ export class WalletService {
     }
     const historical = await historicalEffects("cabunet", setting.baseCurrency, session);
     const signedBalance = Math.round((generee - retiree - reservee + historical.delta) * 100) / 100;
-    const unreviewed = historicalReviewEnabled() && (legacyPlatformWithdrawal ||
-      wallets.some(w => w.historical?.unreviewed || w.legacyWithdrawalReviewRequired));
-    const disponible = historical.blocked || unreviewed ? 0 : Math.max(signedBalance, 0);
+    const unreviewed = historicalReviewEnabled() && wallets.some(w => w.historical?.unreviewed);
+    const disponible = historical.blocked ? 0 : Math.max(signedBalance, 0);
 
     return {
       generee: setting.convertFromBase(generee, displayCurrency),
@@ -586,7 +578,7 @@ export class WalletService {
       reservee: setting.convertFromBase(reservee, displayCurrency),
       disponible: setting.convertFromBase(disponible, displayCurrency),
       currency: displayCurrency,
-      historical: { signedBalance, adjustment: historical.delta, blocked: historical.blocked || unreviewed,
+      historical: { signedBalance, adjustment: historical.delta, blocked: historical.blocked,
         unreviewed, currency: setting.baseCurrency },
     };
   }

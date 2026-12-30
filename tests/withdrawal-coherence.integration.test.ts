@@ -101,9 +101,10 @@ test("B2 reservations and exchange snapshots on isolated MongoDB", { timeout: 18
     assert.equal((await wallet.getWalletDisponible(String(other._id))).totalInBase.wallet, availableBefore - 1);
     const legacy = await Retrait.create({ vendeurId: other._id, type: "vendeur", amount: 1, currency: "USD",
       status: "PENDING", methodPayment });
-    await assert.rejects(retraitService.validateRetrait(String(legacy._id)), /ancienne demande/);
+    outcome = "ACCEPTED";
+    assert.equal((await retraitService.validateRetrait(String(legacy._id))).data.retrait.status, "ACCEPTED");
     await Retrait.updateOne({ _id: legacy._id }, { $set: { status: "COMPLETED" } });
     const pending = (await create(other._id, 1)).data.retrait;
-    await assert.rejects(retraitService.validateRetrait(String(pending._id)), /rapprochement financier/);
+    assert.equal((await retraitService.validateRetrait(String(pending._id))).data.retrait.status, "ACCEPTED");
   } finally { await mongoose.disconnect(); await repl.stop(); }
 });

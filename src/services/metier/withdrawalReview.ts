@@ -86,7 +86,7 @@ export async function syncNextWithdrawal() {
   const now = new Date();
   const due = await Retrait.findOne({ status: { $in: ["PENDING", "ACCEPTED"] },
     "reconciliation.reviewReason": { $exists: false }, "reconciliation.reviewRequired": { $ne: true },
-    payoutInitiationState: { $in: ["starting", "unknown", "accepted"] }, financialSnapshot: { $exists: true, $ne: null },
+    payoutInitiationState: { $in: ["starting", "unknown", "accepted"] },
     $and: [{ $or: [{ type: "cabunet" }, { type: "vendeur", vendeurId: { $type: "objectId" } }] },
       { $or: [{ "reconciliation.nextCheckAt": { $exists: false } }, { "reconciliation.nextCheckAt": { $lte: now } }] },
       { $or: [{ "reconciliation.leaseUntil": { $exists: false } }, { "reconciliation.leaseUntil": { $lte: now } }] },

@@ -32,7 +32,7 @@ export function financialTimeline(data: { orders: any[]; withdrawals: any[]; ref
   }
   for (const w of data.withdrawals) {
     const id = String(w._id), currency = w.currency || "CDF";
-      const engaged = !!w.payoutInitiationAt || !!w.payoutId || ["starting", "unknown", "accepted"].includes(w.payoutInitiationState) || w.status === "ACCEPTED" || (w.status === "PENDING" && !w.financialSnapshot);
+    const engaged = !!w.payoutInitiationAt || !!w.payoutId || ["starting", "unknown", "accepted"].includes(w.payoutInitiationState) || w.status === "ACCEPTED";
     if (engaged) add("reservation", "withdrawals", id, currency, w.amount, w.payoutInitiationAt, "Retrait.payoutInitiationAt");
     if (w.status === "COMPLETED") add("withdrawal_completed", "withdrawals", id, currency, w.amount, w.validatedAt, "Retrait.validatedAt");
     if (w.status === "REJECTED" && engaged) add("reservation_release", "withdrawals", id, currency, w.amount, w.rejectedAt, "Retrait.rejectedAt");

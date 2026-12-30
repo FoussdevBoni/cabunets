@@ -9,7 +9,7 @@ import { checkWithdrawal } from '../../services/metier/withdrawalReview';
 import { IRetrait } from '../../models/Retrait';
 
 function sellerWithdrawalView(retrait: IRetrait) {
-  const review = !!retrait.reconciliation?.reviewRequired || !retrait.financialSnapshot ||
+  const review = !!retrait.reconciliation?.reviewRequired ||
     ["unknown", "starting"].includes(retrait.payoutInitiationState || "");
   const displayState = retrait.status === "COMPLETED" ? "completed" : retrait.status === "REJECTED" ? "failed" :
     review ? "review" : retrait.status === "ACCEPTED" || retrait.payoutId ? "processing" : "approval";

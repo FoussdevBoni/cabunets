@@ -3,7 +3,7 @@ import { commercialValues, roundMoney } from "./orderFinancialValues";
 import { isReserved } from "./withdrawalAccounting";
 import { feeEvidenceStatus } from "./cabupayFeeEvidence";
 import { financialTimeline } from "./financialReconciliationDates";
-import { historicalEffectsFrom, historicalReviewEnabled } from "./historicalEffects";
+import { historicalEffectsFrom } from "./historicalEffects";
 
 export type Scope = { seller?: string; currency?: string; category?: "orders" | "withdrawals" | "balances" | "fees" | "refunds" | "historical"; from?: string; to?: string; compareGateway?: boolean };
 export type Issue = { id: string; category: string; severity: "critical" | "important" | "incomplete" | "followup"; entity: string; reference?: string; expected?: number | string; observed?: number | string; difference?: number; currency?: string; sources: string[]; reliability: string; cause: string; action: string };
@@ -70,7 +70,6 @@ export function reconcile(data: { orders: any[]; withdrawals: any[]; refunds?: a
   for (const id of sellers) balance(id);
   const platform = balance("cabunet");
   const modeledCommission = new Map<string, number>();
-  const unreviewedOwners = new Set<string>();
   for (const o of orders) {
     const id = String(o._id), seller = String(o.vendeurId), currency = o.currency || "CDF";
     if (o.depositId) duplicate("deposit:" + o.depositId, id, "Order.depositId", ["COMPLETED", "DELIVERED"].includes(o.status));
@@ -90,7 +89,6 @@ export function reconcile(data: { orders: any[]; withdrawals: any[]; refunds?: a
       continue;
     }
     const opening: any = byOrder.get(id), commercial = o.commercialSnapshot, snap = opening || o.settlementSnapshot;
-    if (!snap) { unreviewedOwners.add(seller); unreviewedOwners.add("cabunet"); }
     const sellerBalance = balance(seller);
     if (!sellerSet.has(seller)) {
       if (inReport) add("seller_missing", "important", id, ["Order", "User"], "Vérifier le vendeur associé.");
@@ -181,7 +179,7 @@ export function reconcile(data: { orders: any[]; withdrawals: any[]; refunds?: a
       finite(s.baseAmount) && s.baseAmount > 0 && finite(w.amount) &&
       safeRound(Number(w.financialFeeSnapshot?.walletDebit ?? s.walletDebit ?? w.amount) / s.rate) !== null &&
       close(s.baseAmount, safeRound(Number(w.financialFeeSnapshot?.walletDebit ?? s.walletDebit ?? w.amount) / s.rate)!);
-    if ((completed || reserved) && !valid) { unreviewedOwners.add(owner); platform.incomplete = true; unreviewedOwners.add("cabunet"); }
+    if ((completed || reserved) && !valid) platform.incomplete = true;
     if (inReport) {
       if ((completed || reserved) && !valid) add("withdrawal_snapshot_missing", "incomplete", id, ["Retrait"], "Vérifier les conditions historiques.");
       if (completed && (!w.payoutId || !w.reconciliation?.lastVerifiedAt))
@@ -284,7 +282,7 @@ export function reconcile(data: { orders: any[]; withdrawals: any[]; refunds?: a
     const b = balance(id);
     const theoretical = signed(b.opening + b.sales - b.completed);
     const effect = historical.get(id);
-    const blocked = !!effect?.blocked || (historicalReviewEnabled() && unreviewedOwners.has(id));
+    const blocked = !!effect?.blocked;
     const modeledSigned = b.modelUnavailable ? null : signed(b.modeledIncome - b.modeledCompleted - b.modeledReserved);
     const modeled = modeledSigned === null ? null : blocked ? 0 : Math.max(0, modeledSigned);
     const rawAvailable = b.opening + b.sales - b.completed - b.reserved;

@@ -14,7 +14,7 @@ export async function simulateFinancialOpening(session?: ClientSession) {
   if (!setting) throw new Error("Configuration financière absente.");
   const orders = await Order.find().select("_id vendeurId price currency status commercialSnapshot settlementSnapshot")
     .sort({ _id: 1 }).session(session || null).lean();
-  const withdrawals = await Retrait.find().select("_id vendeurId type amount currency status payoutInitiationState payoutId financialSnapshot")
+  const withdrawals = await Retrait.find().select("_id vendeurId type amount currency status payoutInitiationState payoutInitiationAt payoutId financialSnapshot")
     .sort({ _id: 1 }).session(session || null).lean();
   const openings = await FinancialOpening.find().sort({ orderId: 1 }).session(session || null).lean();
   const existing = new Map(openings.map(x => [String(x.orderId), x]));

@@ -61,6 +61,25 @@ test("opening replaces a sale; historical uncertainty never becomes a confirmed 
   assert.ok(categories(legacy).includes("commercial_history_missing"));
   assert.ok(categories(legacy).includes("withdrawal_snapshot_missing"));
 });
+test("legacy sales remain modeled without automatic suspension in either mode", () => {
+  const previous = process.env.HISTORICAL_FINANCE_ENABLED;
+  try {
+    const input = { orders: [order({ commercialSnapshot: undefined, settlementSnapshot: undefined })],
+      withdrawals: [], openings: [], sellers: ["s1"], fees: [], setting };
+    for (const flag of ["false", "true"]) {
+      process.env.HISTORICAL_FINANCE_ENABLED = flag;
+      const normal = reconcile(input, {}).sellerBalances[0];
+      assert.equal(normal.historicalBlocked, false);
+      assert.equal(normal.modeledWallet, 90);
+      const held = reconcile({ ...input, historical: [{ _id: "hold1", owner: "vendeur:s1", kind: "hold" }] }, {}).sellerBalances[0];
+      assert.equal(held.historicalBlocked, true);
+      assert.equal(held.modeledWallet, 0);
+    }
+  } finally {
+    if (previous === undefined) delete process.env.HISTORICAL_FINANCE_ENABLED;
+    else process.env.HISTORICAL_FINANCE_ENABLED = previous;
+  }
+});
 test("currencies remain separate, unknown rates and rounding are visible", () => {
   const usd = order({ _id: "usd", currency: "USD", price: 1.05, depositId: null,
     commercialSnapshot: { rate: 10, commission: 0.11, sellerNet: 0.94, currency: "USD" },

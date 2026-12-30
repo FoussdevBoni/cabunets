@@ -32,12 +32,14 @@ test("withdrawals retain their engagement, confirmation and release dates across
   const source = data([], [
     { _id: "completed", currency: "CDF", amount: 10, status: "COMPLETED", payoutInitiationAt: dec, validatedAt: jan },
     { _id: "uncertain", currency: "CDF", amount: 20, status: "PENDING", payoutInitiationState: "unknown", payoutInitiationAt: jan },
+    { _id: "awaiting-approval", currency: "CDF", amount: 25, status: "PENDING", createdAt: jan },
     { _id: "released", currency: "CDF", amount: 30, status: "REJECTED", payoutInitiationAt: dec, rejectedAt: jan },
     { _id: "undated", currency: "CDF", amount: 40, status: "COMPLETED", createdAt: jan }
   ]);
   const result = financialTimeline(source, january);
   assert.deepEqual(result.events.map(e => [e.kind, e.id]), [["withdrawal_completed", "completed"], ["reservation", "uncertain"], ["reservation_release", "released"]]);
   assert.ok(result.exclusions.some(e => e.id === "undated" && e.kind === "withdrawal_completed"));
+  assert.ok(!result.exclusions.some(e => e.id === "awaiting-approval" && e.kind === "reservation"));
   assert.equal(financialTimeline(source, december).events.filter(e => e.kind === "reservation").length, 2);
 });
 test("independent comparison separates clamp, rounding, unexplained and missing history", () => {
