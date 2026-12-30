@@ -19,8 +19,6 @@ const router = Router();
 router.use(authMiddleware, (req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
   if (req.user?.role !== "admin" || req.user.impersonatedBy) return res.sendStatus(403);
-  if (process.env.HISTORICAL_FINANCE_ENABLED !== "true")
-    return res.status(503).json({ message: "Gestion historique désactivée. Une activation locale explicite est requise." });
   next();
 });
 const handle = (fn: (req: Request, res: Response) => Promise<unknown>) =>
@@ -42,6 +40,13 @@ router.get("/owners", handle(async req => {
     .select("_id username").sort({ _id: -1 }).limit(30).maxTimeMS(3000).lean();
   return [{ owner: "cabunet", label: "Cabunets" }, ...sellers.map(s => ({ owner: "vendeur:" + s._id, label: s.username || String(s._id) }))];
 }));
+// La liste des comptes reste consultable par les administrateurs même lorsque
+// les opérations de gestion financière historique sont désactivées.
+router.use((_req, res, next) => {
+  if (process.env.HISTORICAL_FINANCE_ENABLED !== "true")
+    return res.status(503).json({ message: "La vérification financière des anciens soldes est actuellement suspendue. Aucun solde n’a été modifié." });
+  next();
+});
 router.get("/diagnostic", handle(req => diagnoseHistorical(String(req.query.owner || ""), req.query)));
 router.get("/export", handle(async (req, res) => {
   const owner = String(req.query.owner || "");
