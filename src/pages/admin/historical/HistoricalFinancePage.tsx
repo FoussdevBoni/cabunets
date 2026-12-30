@@ -9,7 +9,7 @@ type Row = { id: string; sourceKind: string; sourceId: string; currency: string 
   sellerNet?: number | null; baseCurrency?: string | null; baseAmount?: number | null; conversionRate?: number | null; conversionDate?: string | null };
 type Balance = { currency: string; modeledSigned: number | null; modeledWallet: number | null; available: number | null;
   historicalAdjustment: number; historicalBlocked: boolean; reserved: number; incomplete: boolean };
-type Report = { hash: string; owner: string; baseCurrency: string; balance: Balance | null; rows: Row[]; total: number;
+type Report = { hash: string; owner: string; canManage?: boolean; baseCurrency: string; balance: Balance | null; rows: Row[]; total: number;
   issues: { id: string; category: string; severity: string; entity: string; action: string }[];
   decisions: { id: string; kind: string; delta: number; currency: string; classification: string }[];
   issuesTruncated: boolean; decisionsTruncated: boolean; classificationSummary: Record<string, number>;
@@ -210,6 +210,7 @@ export default function HistoricalFinancePage() {
     {owner && report && <>
       <section className={panel}>
         <h2 className="text-lg font-semibold">2. Examiner · {owner.label}</h2>
+        {report.canManage !== true && <p className="mt-2 rounded-lg bg-blue-50 p-3 text-sm text-blue-950">Consultation disponible. Les modifications de soldes sont désactivées.</p>}
         {report.balance?.incomplete && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Certaines informations anciennes sont incomplètes. Le solde ci-dessous peut être estimé.</p>}
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[["Disponible calculé", money(report.balance?.modeledWallet, report.baseCurrency)],
@@ -254,7 +255,7 @@ export default function HistoricalFinancePage() {
               <p className="break-all text-xs text-slate-500">Référence {r.sourceId}</p>
             </div>
             {["order", "withdrawal", "decision"].includes(r.sourceKind) &&
-              <button className={secondary} disabled={busy} onClick={() => choose(r)}>Vérifier</button>}
+              <button className={secondary} disabled={busy} onClick={() => choose(r)}>{report.canManage === true ? "Vérifier" : "Voir les détails"}</button>}
           </article>)}
           <div className="flex flex-wrap items-center gap-2">
             <button className={secondary} disabled={busy || !offset} onClick={() => void run(() => load(owner, appliedFilters, Math.max(0, offset - 50)))}>Précédent</button>
@@ -283,7 +284,7 @@ export default function HistoricalFinancePage() {
           <p className="text-sm text-slate-600">{dateLabel(selected.date)} · {display(selected.state)}</p>
           <p className="break-all text-xs text-slate-500">Référence {selected.sourceId}</p>
         </div>
-        <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); void run(async () => {
+        {report.canManage === true ? <form className="mt-4 space-y-4" onSubmit={e => { e.preventDefault(); void run(async () => {
           setPreview(await request(token, "/simulate", proposal())); setConfirmation("");
         }); }}>
           {kind === "withdrawal" && <div className="rounded-xl bg-blue-50 p-3 text-sm text-blue-950">
@@ -362,7 +363,7 @@ export default function HistoricalFinancePage() {
               catch { setMessage("Décision enregistrée. Actualisez la page pour retrouver le bilan à jour."); }
             })}>Approuver la décision</button>
           </div>}
-        </form>
+        </form> : <p className="mt-3 text-sm text-slate-600">Aucune modification de solde n’est possible dans ce mode.</p>}
       </section>}
     </>}
   </main>;
