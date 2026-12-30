@@ -40,14 +40,11 @@ router.get("/owners", handle(async req => {
     .select("_id username").sort({ _id: -1 }).limit(30).maxTimeMS(3000).lean();
   return [{ owner: "cabunet", label: "Cabunets" }, ...sellers.map(s => ({ owner: "vendeur:" + s._id, label: s.username || String(s._id) }))];
 }));
-// La liste des comptes reste consultable par les administrateurs même lorsque
-// les opérations de gestion financière historique sont désactivées.
-router.use((_req, res, next) => {
-  if (process.env.HISTORICAL_FINANCE_ENABLED !== "true")
-    return res.status(503).json({ message: "La vérification financière des anciens soldes est actuellement suspendue. Aucun solde n’a été modifié." });
-  next();
-});
-router.get("/diagnostic", handle(req => diagnoseHistorical(String(req.query.owner || ""), req.query)));
+// La consultation reste disponible aux administrateurs sans autoriser de décision.
+router.get("/diagnostic", handle(async req => ({
+  ...await diagnoseHistorical(String(req.query.owner || ""), req.query),
+  canManage: process.env.HISTORICAL_FINANCE_ENABLED === "true"
+})));
 router.get("/export", handle(async (req, res) => {
   const owner = String(req.query.owner || "");
   const report = historicalDiagnostic(await readHistoricalSnapshot(owner), owner);
@@ -55,6 +52,11 @@ router.get("/export", handle(async (req, res) => {
   res.setHeader("Content-Disposition", 'attachment; filename="rapprochement-historique.json"');
   return report;
 }));
+router.use((_req, res, next) => {
+  if (process.env.HISTORICAL_FINANCE_ENABLED !== "true")
+    return res.status(503).json({ message: "Les modifications des anciens soldes sont actuellement suspendues." });
+  next();
+});
 router.post("/simulate", initiationLimit, handle(req => previewHistorical(req.body)));
 router.post("/approve", initiationLimit, handle(req => approveHistorical(req.body?.proposal, req.body?.hash,
   req.body?.confirmation, String(req.user?.userId || ""))));
