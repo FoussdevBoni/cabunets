@@ -12,6 +12,7 @@ import { trackedUpload } from "../../services/utilitaires/uploadBudget";
 import { parsePrivateAttachment } from "../../utils/privateAttachment";
 import { approveHistorical, diagnoseHistorical, previewHistorical } from "../../services/metier/historicalDecisionService";
 import { historicalDiagnostic, readHistoricalSnapshot } from "../../services/metier/historicalSnapshot";
+import { historicalOwnerDirectory } from "../../services/metier/historicalOwnerDirectory";
 import { AppError, ValidationError } from "../../utils/errors";
 
 const router = Router();
@@ -31,6 +32,9 @@ const handle = (fn: (req: Request, res: Response) => Promise<unknown>) =>
       return res.status(503).json({ message: "Gestion historique temporairement indisponible." });
     }
   };
+router.get("/owners-page", handle(req => historicalOwnerDirectory(
+  typeof req.query.q === "string" ? req.query.q : "",
+  typeof req.query.cursor === "string" ? req.query.cursor : "")));
 router.get("/owners", handle(async req => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 60) : "";
   const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
