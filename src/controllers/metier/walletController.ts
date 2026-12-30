@@ -194,13 +194,28 @@ export const getAllWallets = async (req: Request, res: Response) => {
   }
 };
 
+export const getWalletsPage = async (req: Request, res: Response) => {
+  const page = Number(req.query.page ?? 1);
+  const limit = Number(req.query.limit ?? 20);
+  if (!Number.isSafeInteger(page) || page < 1 || page > 100000 ||
+      !Number.isSafeInteger(limit) || limit < 1 || limit > 50) {
+    return res.status(400).json({ success: false, message: "Page invalide." });
+  }
+  try {
+    const { wallets, pagination } = await walletService.getWalletsPage(page, limit);
+    return res.json({ success: true, data: wallets, pagination });
+  } catch {
+    return res.status(500).json({ success: false, message: "Les portefeuilles sont momentanément indisponibles." });
+  }
+};
+
 /**
  * GET /api/wallet/commission-solde
  * Récupère le solde commission de la plateforme
  */
 export const getCabunetWallet = async (req: Request, res: Response) => {
   try {
-    const solde = await walletService.getCabunetWallet();
+    const solde = await walletService.getCabunetWallet(undefined, undefined, undefined, true);
 
     return res.status(200).json({
       success: true,

@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { ClientSession } from "mongoose";
 import { Order } from "../../models/Order";
 import Retrait from "../../models/Retrait";
-import { Setting } from "../../models/Setting";
+import { Setting, ISetting } from "../../models/Setting";
 import { CurrencyService } from "./currencyService";
 import User from "../../models/User";
 import { Vendeur } from "../../models/Vendeur";
@@ -460,24 +460,62 @@ export class WalletService {
    * Récupère les wallets de tous les vendeurs avec leurs informations
    */
   async getAllWallets(session?: ClientSession): Promise<IWalletInfo[]> {
-    // Récupérer TOUS les vendeurs de la collection Vendeur
     const allVendeurs = await User.find({ role: "vendeur" }).select("_id").session(session || null).lean();
+    return this.readWallets(allVendeurs.map(v => String(v._id)), session);
+  }
 
-    const wallets: IWalletInfo[] = [];
-
-    for (const vendeur of allVendeurs) {
-      const vendeurId = vendeur._id.toString();
-      const wallet = await this.getWalletDisponible(vendeurId, undefined, session);
-      wallets.push(wallet);
-    }
-
+  // Limit concurrent reads so a large seller list does not overload MongoDB.
+  // Operations within a transaction must remain sequential.
+  private async readWallets(ids: string[], session?: ClientSession): Promise<IWalletInfo[]> {
+    const wallets: IWalletInfo[] = new Array(ids.length);
+    let next = 0;
+    const worker = async () => {
+      while (next < ids.length) {
+        const index = next++;
+        wallets[index] = await this.getWalletDisponible(ids[index], undefined, session);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(session ? 1 : 5, ids.length) }, worker));
     return wallets;
+  }
+
+  async getWalletsPage(page: number, limit: number) {
+    const [total, sellers] = await Promise.all([
+      User.countDocuments({ role: "vendeur" }),
+      User.find({ role: "vendeur" }).select("_id").sort({ _id: 1 })
+        .skip((page - 1) * limit).limit(limit).lean(),
+    ]);
+    const wallets = await this.readWallets(sellers.map(v => String(v._id)));
+    return { wallets, pagination: { page, limit, total, hasMore: page * limit < total } };
   }
 
   /**
    * Récupère le wallet Cabunet (commission plateforme)
    */
-  async getCabunetWallet(excludeRetraitId?: string, session?: ClientSession, suppliedWallets?: IWalletInfo[]): Promise<{
+  // Read only the fields needed for the platform commission on the admin screen.
+  // Round per seller as getWalletDisponible does before adding the totals.
+  private async generatedCommissionForDisplay(setting: ISetting): Promise<number> {
+    const sellers = await User.find({ role: "vendeur" }).select("_id").lean();
+    const ids = sellers.map(s => String(s._id));
+    const [orders, openings] = await Promise.all([
+      Order.find({ vendeurId: { $in: ids }, status: { $in: ["COMPLETED", "DELIVERED"] } })
+        .select("_id vendeurId price currency commercialSnapshot settlementSnapshot").lean(),
+      FinancialOpening.find({ vendeurId: { $in: ids } }).lean(),
+    ]);
+    const byOrder = new Map(openings.map(o => [String(o.orderId), o]));
+    const bySeller = new Map<string, number>();
+    for (const order of orders) {
+      const opening = byOrder.get(String(order._id));
+      const commission = opening?.commission ?? order.commercialSnapshot?.commission ?? order.price * setting.commissionRate / 100;
+      const settlement = opening ?? order.settlementSnapshot;
+      if (settlement && settlement.baseCurrency !== setting.baseCurrency) throw new Error("Incompatible settlement base currency.");
+      const amount = settlement?.baseCommission ?? setting.convertToBase(commission, order.currency || "CDF");
+      bySeller.set(order.vendeurId, (bySeller.get(order.vendeurId) ?? 0) + amount);
+    }
+    return [...bySeller.values()].reduce((sum, amount) => sum + Math.round(amount * 100) / 100, 0);
+  }
+
+  async getCabunetWallet(excludeRetraitId?: string, session?: ClientSession, suppliedWallets?: IWalletInfo[], displayOnly = false): Promise<{
     generee: number;
     retiree: number;
     reservee: number;
@@ -485,11 +523,12 @@ export class WalletService {
     currency: string;
     historical: { signedBalance: number; adjustment: number; blocked: boolean; unreviewed: boolean; currency: string };
   }> {
-    const wallets = suppliedWallets ?? await this.getAllWallets(session);
+    const fastDisplay = displayOnly && !session && !suppliedWallets && !historicalReviewEnabled();
+    const wallets = suppliedWallets ?? (fastDisplay ? [] : await this.getAllWallets(session));
     const setting = await this.getSetting(session);
 
     // Commission générée = somme des commissions calculées par vendeur
-    const generee = wallets.reduce(
+    const generee = fastDisplay ? await this.generatedCommissionForDisplay(setting) : wallets.reduce(
       (sum, w) => sum + w.totalInBase.commission,
       0
     );

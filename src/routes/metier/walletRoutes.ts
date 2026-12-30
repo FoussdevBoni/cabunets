@@ -4,6 +4,7 @@ import {
   getWallet,
   checkRetrait,
   getAllWallets,
+  getWalletsPage,
   getCabunetWallet,
   getPawaPayBalances,
   getPawaPayBalancesByCountry,
@@ -17,6 +18,7 @@ router.use(authMiddleware);
 
 // ✅ Routes spécifiques d'abord
 router.get("/all", adminOnly, getAllWallets);
+router.get("/page", adminOnly, getWalletsPage);
 router.get("/cabunet", adminOnly, getCabunetWallet);
 
 // ✅ Soldes PawaPay
